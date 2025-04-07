@@ -1,0 +1,60 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\UsersController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ShoppingCartController;
+use App\Http\Controllers\OrderController;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register API routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| is assigned the "api" middleware group. Enjoy building your API!
+|
+*/
+
+
+Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+    Route::get('/users', [UsersController::class, 'index']);
+    Route::post('/users/new', [UsersController::class, 'create']);
+    Route::post('users/update/{id}', [UsersController::class, 'update']);
+    Route::delete('users/delete/{id}', [UsersController::class, 'delete']);
+
+    Route::post('/products/new', [ProductController::class, 'store']);
+    Route::put('/products/update/{id}',[ProductController::class, 'update']);
+    Route::delete('/products/delete/{id}',[ProductController::class, 'delete']);
+    
+    Route::get('/orders', [OrderController::class, 'index']);
+});
+
+Route::post("/login",[LoginController::class, 'login']);
+
+Route::get('/products', [ProductController::class, 'index']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [LoginController::class, 'logout']);
+    Route::get('/user', [UserController::class, 'index']);
+    Route::post('/user/update', [UserController::class, 'update']);
+    
+    Route::get('/cart', [ShoppingCartController::class, 'index']);
+    Route::post('/cart/add/{id}', [ShoppingCartController::class, 'store']);
+    Route::put('/cart/{id}', [ShoppingCartController::class, 'update']);
+    Route::delete('/cart/remove/{id}', [ShoppingCartController::class, 'destroy']);
+    Route::delete('/cart/clear', [ShoppingCartController::class, 'clear']);
+
+    Route::post('/order/create', [OrderController::class, 'store']);
+    Route::get('/order/get/{id}', [OrderController::class, 'show']);
+});
+
+
+Route::post("/register", [RegisterController::class, 'register']);
+
+
