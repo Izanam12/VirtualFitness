@@ -21,17 +21,45 @@ interface Product {
 
 export default function ProductTable({ showAllProducts }: { showAllProducts: boolean }) {
   const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/products") // Cambia esta URL si tu endpoint es diferente
+    fetch("http://127.0.0.1:8000/api/products")
       .then((res) => res.json())
       .then((data: Product[]) => {
         setProducts(data);
+        setLoading(false);
       })
-      .catch((err) => console.error("Error al obtener productos:", err));
+      .catch((err) => {
+        console.error("Error al obtener productos:", err);
+        setLoading(false);
+      });
   }, []);
 
   const productsToShow = showAllProducts ? products : products.slice(0, 5);
+
+  const SkeletonRow = () => (
+    <TableRow>
+      <TableCell>
+        <div className="flex items-center gap-3 animate-pulse">
+          <div className="w-[100px] h-[100px] bg-gray-700 rounded-md" />
+          <div className="h-4 bg-gray-700 rounded w-24" />
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="h-4 bg-gray-700 rounded w-20 animate-pulse" />
+      </TableCell>
+      <TableCell>
+        <div className="h-4 bg-gray-700 rounded w-16 animate-pulse" />
+      </TableCell>
+      <TableCell>
+        <div className="h-4 bg-gray-700 rounded w-24 animate-pulse" />
+      </TableCell>
+      <TableCell>
+        <div className="h-4 bg-gray-700 rounded w-16 animate-pulse" />
+      </TableCell>
+    </TableRow>
+  );
 
   return (
     <div className="bg-black p-4 rounded-2xl shadow-lg">
@@ -46,41 +74,46 @@ export default function ProductTable({ showAllProducts }: { showAllProducts: boo
           </TableRow>
         </TableHeader>
         <TableBody>
-          {productsToShow.map((product) => (
-            <TableRow key={product.id} className="hover:bg-red-500/30 transition duration-300">
-              <TableCell>
-                <div className="flex items-center gap-3">
-                  <Image
-                    className="rounded-md border-2 border-white"
-                    src={product.image}
-                    width={100}
-                    height={100}
-                    alt={product.name}
-                  />
-                  <div>
-                    <p className="font-medium text-white">{product.name}</p>
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell className="text-white">{product.category}</TableCell>
-              <TableCell className="text-white font-semibold">${product.price}</TableCell>
-              <TableCell>
-                {product.stock > 0 ? (
-                  <span className="text-green-400 font-medium">In Stock</span>
-                ) : (
-                  <span className="text-red-400 font-medium">Out of Stock</span>
-                )}
-              </TableCell>
-              <TableCell className="text-white font-semibold flex gap-2">
-                <button>
-                  <Pencil />
-                </button>
-                <button>
-                  <Trash />
-                </button>
-              </TableCell>
-            </TableRow>
-          ))}
+          {loading
+            ? Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
+            : productsToShow.map((product) => (
+                <TableRow
+                  key={product.id}
+                  className="hover:bg-red-500/30 transition duration-300"
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Image
+                        className="rounded-md border-2 border-white"
+                        src={product.image}
+                        width={100}
+                        height={100}
+                        alt={product.name}
+                      />
+                      <div>
+                        <p className="font-medium text-white">{product.name}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-white">{product.category}</TableCell>
+                  <TableCell className="text-white font-semibold">${product.price}</TableCell>
+                  <TableCell>
+                    {product.stock > 0 ? (
+                      <span className="text-green-400 font-medium">In Stock</span>
+                    ) : (
+                      <span className="text-red-400 font-medium">Out of Stock</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-white font-semibold flex gap-2">
+                    <button>
+                      <Pencil />
+                    </button>
+                    <button>
+                      <Trash />
+                    </button>
+                  </TableCell>
+                </TableRow>
+              ))}
         </TableBody>
       </Table>
     </div>
