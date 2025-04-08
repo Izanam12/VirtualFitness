@@ -1,35 +1,57 @@
 import { FaBox, FaUsers, FaUserTie } from "react-icons/fa";
-import { products } from "@/data/productos";
-import { clients } from "@/data/clientes";
-import { workers } from "@/data/trabajadores";
+import { useEffect, useState } from "react";
 
 export default function CardsInfo() {
+  const [productCount, setProductCount] = useState(0);
+  const [clientCount, setClientCount] = useState(0);
+  const [workerCount, setWorkerCount] = useState(0);
+
+  useEffect(() => {
+    // Obtener productos
+    fetch("http://127.0.0.1:8000/api/products")
+      .then((res) => res.json())
+      .then((data) => setProductCount(data.length))
+      .catch((err) => console.error("Error al obtener productos:", err));
+
+    // Obtener clientes
+    fetch("http://127.0.0.1:8000/api/users?role=client")
+      .then((res) => res.json())
+      .then((data) => setClientCount(data.length))
+      .catch((err) => console.error("Error al obtener clientes:", err));
+
+    // Obtener trabajadores
+    fetch("http://127.0.0.1:8000/api/users?role=coach")
+      .then((res) => res.json())
+      .then((data) => setWorkerCount(data.length))
+      .catch((err) => console.error("Error al obtener trabajadores:", err));
+  }, []);
+
   return (
     <div className="grid grid-cols-3 gap-4 mb-6">
       {/* Tarjeta de Productos */}
-      <div className="bg-red-600  text-white p-6 rounded-2xl shadow-xl flex items-center">
+      <div className="bg-red-600 text-white p-6 rounded-2xl shadow-xl flex items-center">
         <FaBox className="text-4xl mr-4" />
         <div>
           <h2 className="text-2xl font-semibold">Productos</h2>
-          <p className="text-lg">Total: {products.length}</p>
+          <p className="text-lg">Total: {productCount}</p>
         </div>
       </div>
 
       {/* Tarjeta de Trabajadores */}
-      <div className="bg-red-600  text-white p-6 rounded-2xl shadow-xl flex items-center">
+      <div className="bg-red-600 text-white p-6 rounded-2xl shadow-xl flex items-center">
         <FaUserTie className="text-4xl mr-4" />
         <div>
           <h2 className="text-2xl font-semibold">Trabajadores</h2>
-          <p className="text-lg">Total: {workers.length}</p>
+          <p className="text-lg">Total: {workerCount}</p>
         </div>
       </div>
 
       {/* Tarjeta de Clientes */}
-      <div className="bg-red-600  text-white p-6 rounded-2xl shadow-xl flex items-center">
+      <div className="bg-red-600 text-white p-6 rounded-2xl shadow-xl flex items-center">
         <FaUsers className="text-4xl mr-4" />
         <div>
           <h2 className="text-2xl font-semibold">Clientes</h2>
-          <p className="text-lg">Total: {clients.length}</p>
+          <p className="text-lg">Total: {clientCount}</p>
         </div>
       </div>
     </div>

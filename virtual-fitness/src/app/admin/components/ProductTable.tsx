@@ -1,9 +1,36 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import Image from "next/image";
 import { Pencil, Trash } from "lucide-react";
-import { products } from "@/data/productos";
+import { useEffect, useState } from "react";
+
+interface Product {
+  id: number;
+  name: string;
+  image: string;
+  category: string;
+  price: number;
+  stock: number;
+}
 
 export default function ProductTable({ showAllProducts }: { showAllProducts: boolean }) {
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    fetch("http://127.0.0.1:8000/api/products") // Cambia esta URL si tu endpoint es diferente
+      .then((res) => res.json())
+      .then((data: Product[]) => {
+        setProducts(data);
+      })
+      .catch((err) => console.error("Error al obtener productos:", err));
+  }, []);
+
   const productsToShow = showAllProducts ? products : products.slice(0, 5);
 
   return (
@@ -15,7 +42,7 @@ export default function ProductTable({ showAllProducts }: { showAllProducts: boo
             <TableHead className="text-left text-lg font-bold">Categoría</TableHead>
             <TableHead className="text-left text-lg font-bold">Precio</TableHead>
             <TableHead className="text-left text-lg font-bold">Stock</TableHead>
-            <TableHead className="text-left text-lg font-bold">Acciones</TableHead> {/* Columna de acciones */}
+            <TableHead className="text-left text-lg font-bold">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,8 +71,7 @@ export default function ProductTable({ showAllProducts }: { showAllProducts: boo
                   <span className="text-red-400 font-medium">Out of Stock</span>
                 )}
               </TableCell>
-              <TableCell className="text-white font-semibold">
-                {/* Botones de acción */}
+              <TableCell className="text-white font-semibold flex gap-2">
                 <button>
                   <Pencil />
                 </button>
