@@ -16,9 +16,6 @@ class LoginController extends Controller
 
         if (Auth::attempt($credentials)) {
             $user = Auth::user();
-
-            $user->tokens()->delete();
-
             $newToken = $user->createToken('auth_token')->plainTextToken;
 
             return response()->json([
