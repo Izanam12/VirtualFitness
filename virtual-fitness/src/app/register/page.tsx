@@ -61,7 +61,7 @@ export default function RegisterPage() {
       setMessage(result.message);
 
       Cookies.set('token', result.token, { expires: 2 / 24 });
-      router.push('/dashboard');
+      router.push('/');
     } catch (err: any) {
       setMessage(err.message);
     }
