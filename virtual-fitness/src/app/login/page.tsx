@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
 
@@ -15,6 +15,13 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
+  useEffect(() => {
+    const token = Cookies.get('token');
+    if (token) {
+      router.push('/');
+    }
+  }, [router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -22,7 +29,10 @@ export default function LoginPage() {
     try {
       const res = await fetch('http://localhost:8000/api/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({ email, password }),
         credentials: 'include',
       });
@@ -35,12 +45,12 @@ export default function LoginPage() {
       const data = (await res.json()) as LoginResponse;
 
       Cookies.set('token', data.token, {
-        expires: 7,
+        expires: 2 / 24,
         secure: true,
         sameSite: 'lax',
       });
 
-      router.push('/dashboard');
+      router.push('/');
     } catch (err: any) {
       setError(err.message);
     }
@@ -52,7 +62,9 @@ export default function LoginPage() {
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-md space-y-4"
       >
-        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-red-400">Iniciar Sesión</h2>
+        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-red-400">
+          Iniciar Sesión
+        </h2>
 
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -90,6 +102,16 @@ export default function LoginPage() {
         >
           Entrar
         </button>
+
+        <div className="text-center text-sm text-gray-600 dark:text-gray-400">
+          ¿No tienes cuenta?{' '}
+          <span
+            onClick={() => router.push('/register')}
+            className="text-red-500 hover:underline cursor-pointer"
+          >
+            Regístrate aquí
+          </span>
+        </div>
       </form>
     </div>
   );
