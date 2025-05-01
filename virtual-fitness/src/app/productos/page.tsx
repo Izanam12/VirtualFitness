@@ -1,19 +1,125 @@
+"use client";
+import { useState, useEffect } from "react";
 import ProductsSection from "../components/ListSection/ProductsSection";
-import { products } from "@/data/productos";
 
 export default function Productos() {
-  // Obtener las categorías únicas a partir de los productos
-  const categories = [...new Set(products.map((product) => product.category))];
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [sortBy, setSortBy] = useState("name");
+  const [sortOrder, setSortOrder] = useState("asc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+
+  const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8000/api";
+
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch(
+        `${API_URL}/products?category=${selectedCategory}&sortBy=${sortBy}&sortOrder=${sortOrder}&page=${currentPage}`
+      );
+      const json = await res.json();
+
+      const page = json.data;
+      setProducts(Array.isArray(page.data) ? page.data : []);
+
+      setCategories(Array.isArray(json.categories) ? json.categories : []);
+
+      if (json.meta) {
+        setCurrentPage(json.meta.current_page);
+        setLastPage(json.meta.last_page);
+      }
+    } catch (err) {
+      console.error("Error fetching products:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchProducts();
+  }, [selectedCategory, sortBy, sortOrder, currentPage]);
+
+  const prevPage = () => {
+    if (currentPage > 1) setCurrentPage(currentPage - 1);
+  };
+  const nextPage = () => {
+    if (currentPage < lastPage) setCurrentPage(currentPage + 1);
+  };
 
   return (
     <div className="pt-[100px]">
-      {categories.map((category) => (
-        <ProductsSection
-          key={category}
-          title={category}
-          items={products.filter((product) => product.category === category)}
-        />
-      ))}
+      <div className="filters space-x-2 mb-6">
+        <select
+          className="text-black bg-white"
+          onChange={e => {
+            setSelectedCategory(e.target.value);
+            setCurrentPage(1);
+          }}
+          value={selectedCategory}
+        >
+          <option className="text-black" value="">
+            Todas las categorías
+          </option>
+          {categories.map(cat => (
+            <option className="text-black" key={cat} value={cat}>
+              {cat.charAt(0).toUpperCase() + cat.slice(1)}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className="text-black bg-white"
+          onChange={e => {
+            setSortBy(e.target.value);
+            setCurrentPage(1);
+          }}
+          value={sortBy}
+        >
+          <option className="text-black" value="name">
+            Nombre
+          </option>
+          <option className="text-black" value="price">
+            Precio
+          </option>
+        </select>
+
+        <select
+          className="text-black bg-white"
+          onChange={e => {
+            setSortOrder(e.target.value);
+            setCurrentPage(1);
+          }}
+          value={sortOrder}
+        >
+          <option className="text-black" value="asc">
+            Ascendente
+          </option>
+          <option className="text-black" value="desc">
+            Descendente
+          </option>
+        </select>
+      </div>
+
+      <ProductsSection title="Productos" items={products} />
+
+      <div className="flex items-center justify-center space-x-4 mt-6">
+        <button
+          onClick={prevPage}
+          disabled={currentPage <= 1}
+          className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+        >
+          Anterior
+        </button>
+        <span>
+          Página {currentPage} de {lastPage}
+        </span>
+        <button
+          onClick={nextPage}
+          disabled={currentPage >= lastPage}
+          className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+        >
+          Siguiente
+        </button>
+      </div>
     </div>
   );
 }

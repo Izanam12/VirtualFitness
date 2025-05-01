@@ -14,7 +14,7 @@ import Cookies from "js-cookie";
 interface Product {
   id: number;
   name: string;
-  image: string | null; // Asegúrate de que el tipo de la imagen pueda ser null
+  image: string | null;
   category: string;
   price: number;
   stock: number;

@@ -9,17 +9,34 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::all();
+        $query = Product::query();
 
-        $products->map(function ($product) {
-            $product->image = asset('storage/' . $product->image);
-            return $product;
-        });
+        if ($request->has('category') && $request->category) {
+            $query->where('category', $request->category);
+        }
 
-        return response()->json($products);
+        if ($request->has('sortBy') && in_array($request->sortBy, ['name', 'price'])) {
+            $query->orderBy($request->sortBy, $request->get('sortOrder', 'asc'));
+        }
+
+        $products = $query->paginate(8);
+
+        $categories = \App\Enums\ProductCategory::values();
+
+        return response()->json([
+            'data' => $products,
+            'categories' => $categories,
+            'meta' => [
+                'last_page' => $products->lastPage(),
+                'current_page' => $products->currentPage(),
+            ]
+        ]);
     }
+
+
+
 
     public function store(Request $request)
     {
