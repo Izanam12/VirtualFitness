@@ -25,6 +25,24 @@ class UsersController extends Controller
         return response()->json($users);
     }
 
+    public function indexByRole($role)
+    {
+        $roleEnum = UserRole::tryFrom($role);
+
+        if (!$roleEnum) {
+            return response()->json(['error' => 'Rol no válido'], 400);
+        }
+
+        $users = User::where('role', $roleEnum->value)->get();
+
+        $users->map(function ($user) {
+            $user->image = $user->image ? asset('storage/' . $user->image) : null;
+            return $user;
+        });
+
+        return response()->json($users);
+    }
+
     public function create(Request $request)
 {
     try {

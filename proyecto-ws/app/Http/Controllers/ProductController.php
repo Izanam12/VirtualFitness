@@ -12,19 +12,19 @@ class ProductController extends Controller
     public function index()
     {
         $products = Product::all();
-    
+
         $products->map(function ($product) {
             $product->image = asset('storage/' . $product->image);
             return $product;
         });
-    
+
         return response()->json($products);
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'name' => 'required|string|max:255',
             'price' => 'required|numeric|min:0',
             'category' => 'required|string',
@@ -87,7 +87,7 @@ class ProductController extends Controller
             }
 
             $product->delete();
-    
+
             return response()->json(['response' => 'ok'], 200);
         } catch (Exception $e) {
             return response()->json(['response' => 'error'], 500);

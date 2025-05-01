@@ -1,5 +1,6 @@
 import { FaBox, FaUsers, FaUserTie } from "react-icons/fa";
 import { useEffect, useState } from "react";
+import Cookies from "js-cookie";
 
 export default function CardsInfo() {
   const [productCount, setProductCount] = useState(0);
@@ -7,22 +8,42 @@ export default function CardsInfo() {
   const [workerCount, setWorkerCount] = useState(0);
 
   useEffect(() => {
+    const token = Cookies.get("token");
+    console.log("Token desde la cookie:", token);
+    if (!token) {
+      console.error("No se encontró el token. Asegúrate de estar autenticado.");
+      return;
+    }
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    };
+
     // Obtener productos
-    fetch("http://127.0.0.1:8000/api/products")
+    fetch("http://127.0.0.1:8000/api/products", { headers })
       .then((res) => res.json())
-      .then((data) => setProductCount(data.length))
+      .then((data) => {
+        console.log("Productos recibidos:", data);
+        setProductCount(data.length);
+      })
       .catch((err) => console.error("Error al obtener productos:", err));
 
     // Obtener clientes
-    fetch("http://127.0.0.1:8000/api/users?role=client")
+    fetch("http://127.0.0.1:8000/api/users/role/client", { headers })
       .then((res) => res.json())
-      .then((data) => setClientCount(data.length))
+      .then((data) => {
+        console.log("Clientes recibidos:", data);
+        setClientCount(data.length);
+      })
       .catch((err) => console.error("Error al obtener clientes:", err));
 
     // Obtener trabajadores
-    fetch("http://127.0.0.1:8000/api/users?role=coach")
+    fetch("http://127.0.0.1:8000/api/users/role/coach", { headers })
       .then((res) => res.json())
-      .then((data) => setWorkerCount(data.length))
+      .then((data) => {
+        console.log("Trabajadores recibidos:", data);
+        setWorkerCount(data.length);
+      })
       .catch((err) => console.error("Error al obtener trabajadores:", err));
   }, []);
 

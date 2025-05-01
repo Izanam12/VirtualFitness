@@ -5,7 +5,7 @@ import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
 
 interface LoginResponse {
-  user: { id: number; name: string; email: string };
+  user: { id: number; name: string; email: string; role: string };
   token: string;
 }
 
@@ -50,7 +50,12 @@ export default function LoginPage() {
         sameSite: 'lax',
       });
 
-      router.push('/');
+      if (data.user.role.toLowerCase() === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/');
+      }
+
     } catch (err: any) {
       setError(err.message);
     }

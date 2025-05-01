@@ -1,57 +1,74 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { workers } from "@/data/trabajadores";
-import { clients } from "@/data/clientes";
+import Cookies from "js-cookie";
 
 export default function WorkersClientsCards() {
+  const [workers, setWorkers] = useState([]);
+  const [clients, setClients] = useState([]);
+
+  const fetchUsersByRole = async (role, setState) => {
+    const token = Cookies.get("token");
+
+    try {
+      const res = await fetch(`http://localhost:8000/api/users/role/${role}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+      });
+
+      if (!res.ok) throw new Error(`Error fetching ${role}s`);
+
+      const data = await res.json();
+      setState(data);
+    } catch (error) {
+      console.error(`Error fetching ${role}s:`, error);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsersByRole("coach", setWorkers);
+    fetchUsersByRole("client", setClients);
+  }, []);
+
+  const renderList = (title, users) => (
+    <div className="bg-red-600 p-4 rounded-2xl shadow-xl">
+      <h2 className="text-xl font-bold text-white border-b border-red-400 pb-2">
+        {title}
+      </h2>
+      <ul className="mt-3 space-y-3">
+        {users.slice(0, 5).map((user) => (
+          <li
+            key={user.id}
+            className="flex items-center gap-3 p-2 bg-red-500 rounded-lg transition-all duration-300 hover:bg-red-400"
+          >
+            <Image
+              className="rounded-full border-2 border-white"
+              src={
+                user.image && user.image !== "null"
+                  ? user.image
+                  : "/Imagenes/default.jpg"
+              }
+              width={45}
+              height={45}
+              alt={`${user.name} ${user.surname}`}
+            />
+
+            <p className="text-lg font-medium text-white">
+              {user.name} {user.surname}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   return (
     <div className="h-full flex flex-col gap-6 bg-black p-4 rounded-2xl shadow-lg">
-      {/* Lista de Trabajadores */}
-      <div className="bg-red-600 p-4 rounded-2xl shadow-xl">
-        <h2 className="text-xl font-bold text-white flex items-center gap-2 border-b border-red-400 pb-2">
-          Trabajadores
-        </h2>
-        <ul className="mt-3 space-y-3">
-          {workers.slice(0, 5).map((worker) => (
-            <li
-              key={worker.id}
-              className="flex items-center gap-3 p-2 bg-red-500 rounded-lg transition-all duration-300 hover:bg-red-400"
-            >
-              <Image
-                className="rounded-full border-2 border-white"
-                src={worker.image}
-                width={45}
-                height={45}
-                alt={worker.name}
-              />
-              <p className="text-lg font-medium text-white">{worker.name} {worker.surname}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Lista de Clientes */}
-      <div className="bg-red-600 p-4 rounded-2xl shadow-xl">
-        <h2 className="text-xl font-bold text-white flex items-center gap-2 border-b border-red-400 pb-2">
-          Clientes
-        </h2>
-        <ul className="mt-3 space-y-3">
-          {clients.slice(0, 5).map((client) => (
-            <li
-              key={client.id}
-              className="flex items-center gap-3 p-2 bg-red-500 rounded-lg transition-all duration-300 hover:bg-red-400"
-            >
-              <Image
-                className="rounded-full border-2 border-white"
-                src={client.image}
-                width={45}
-                height={45}
-                alt={client.name}
-              />
-              <p className="text-lg font-medium text-white">{client.name} {client.surname}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {renderList("Trabajadores", workers)}
+      {renderList("Clientes", clients)}
     </div>
   );
 }

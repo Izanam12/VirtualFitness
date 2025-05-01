@@ -1,53 +1,77 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Cookies from "js-cookie";
 import CardsInfo from "./components/CardsInfo";
 import ProductTable from "./components/ProductTable";
 import Sidebar from "./components/Sidebar";
-import WorkersClientsCards from "./components/WorkersClientsCards"; // Nuevo componente
+import WorkersClientsCards from "./components/WorkersClientsCards";
 import WorkersTable from "./components/WorkersTable";
 import ClientsTable from "./components/ClientsTable";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const router = useRouter();
 
+  useEffect(() => {
+    const token = Cookies.get("token");
+
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+
+    const fetchUser = async () => {
+      try {
+        const res = await fetch("http://localhost:8000/api/user", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        });
+
+        if (!res.ok) throw new Error("No autorizado");
+
+        const user = await res.json();
+
+        if (user.role !== "admin") {
+          router.push("/");
+        } else {
+          setIsAuthorized(true);
+        }
+      } catch (err) {
+        router.push("/login");
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  if (!isAuthorized) return null;
   return (
     <div className="flex h-screen">
-      {/* Sidebar */}
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {/* Contenido Principal */}
       <div className="flex-1 p-6 ml-64">
         <h1 className="text-2xl font-bold mb-4">Admin Dashboard</h1>
 
         {activeTab === "dashboard" && (
-          <div>
-            {/* Tarjetas generales */}
-            <CardsInfo />
-
-            {/* Contenedor FLEX para la tabla y las tarjetas laterales */}
-            <div className="flex gap-6">
-              {/* Tabla de productos */}
-              <div className="flex-1">
-                <ProductTable showAllProducts={false} />{" "}
-                {/* Solo 5 productos */}
-              </div>
-
-              {/* Tarjetas de Trabajadores y Clientes alineadas a la tabla */}
-              <div className="w-1/4 h-full">
-                <WorkersClientsCards />
-              </div>
+          <div className="flex gap-6">
+            <div className="flex-1">
+              <CardsInfo />
+              <ProductTable showAllProducts={false} />
+            </div>
+            <div className="w-1/4 h-full">
+              <WorkersClientsCards />
             </div>
           </div>
         )}
 
         {activeTab === "products" && <ProductTable showAllProducts={true} />}
-        {activeTab === "workers" && (
-          <WorkersTable/>
-        )}
-        {activeTab === "clients" && (
-          <ClientsTable/>
-        )}
+        {activeTab === "workers" && <WorkersTable />}
+        {activeTab === "clients" && <ClientsTable />}
       </div>
     </div>
   );

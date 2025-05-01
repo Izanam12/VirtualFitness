@@ -24,6 +24,7 @@ use App\Http\Controllers\OrderController;
 
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/users', [UsersController::class, 'index']);
+    Route::get('/users/role/{role}', [UsersController::class, 'indexByRole']);
     Route::post('/users/new', [UsersController::class, 'create']);
     Route::post('users/update/{id}', [UsersController::class, 'update']);
     Route::delete('users/delete/{id}', [UsersController::class, 'delete']);
@@ -31,7 +32,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::post('/products/new', [ProductController::class, 'store']);
     Route::put('/products/update/{id}',[ProductController::class, 'update']);
     Route::delete('/products/delete/{id}',[ProductController::class, 'delete']);
-    
+
     Route::get('/orders', [OrderController::class, 'index']);
 });
 
@@ -43,7 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);
     Route::get('/user', [UserController::class, 'index']);
     Route::post('/user/update', [UserController::class, 'update']);
-    
+
     Route::get('/cart', [ShoppingCartController::class, 'index']);
     Route::post('/cart/add/{id}', [ShoppingCartController::class, 'store']);
     Route::put('/cart/{id}', [ShoppingCartController::class, 'update']);

@@ -9,17 +9,22 @@ import {
 import Image from "next/image";
 import { Pencil, Trash } from "lucide-react";
 import { useEffect, useState } from "react";
+import Cookies from "js-cookie";
 
 interface Product {
   id: number;
   name: string;
-  image: string;
+  image: string | null; // Asegúrate de que el tipo de la imagen pueda ser null
   category: string;
   price: number;
   stock: number;
 }
 
-export default function ProductTable({ showAllProducts }: { showAllProducts: boolean }) {
+export default function ProductTable({
+  showAllProducts,
+}: {
+  showAllProducts: boolean;
+}) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -61,16 +66,73 @@ export default function ProductTable({ showAllProducts }: { showAllProducts: boo
     </TableRow>
   );
 
+  const getAuthToken = (): string | null => {
+    const token = Cookies.get("token");
+    return token ? token : null;
+  };
+
+  const handleEdit = (productId: number) => {
+    const token = getAuthToken();
+    if (!token) {
+      alert("No estás autenticado");
+      return;
+    }
+
+    console.log(`Edit product with id: ${productId}`);
+    // Redirigir a modificar-producto.
+  };
+
+  const handleDelete = (productId: number) => {
+    const token = getAuthToken();
+    if (!token) {
+      alert("No estás autenticado");
+      return;
+    }
+
+    const confirmDelete = window.confirm(
+      "¿Estás seguro de que deseas eliminar este producto?"
+    );
+    if (confirmDelete) {
+      fetch(`http://127.0.0.1:8000/api/products/delete/${productId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.response === "ok") {
+            setProducts((prevProducts) =>
+              prevProducts.filter((product) => product.id !== productId)
+            );
+            alert("Producto eliminado exitosamente");
+          } else {
+            alert("Error al eliminar el producto");
+          }
+        })
+        .catch((err) => console.error("Error al eliminar el producto:", err));
+    }
+  };
+
   return (
     <div className="bg-black p-4 rounded-2xl shadow-lg">
       <Table className="w-full border border-red-600 rounded-xl overflow-hidden">
         <TableHeader className="bg-red-600 text-white">
           <TableRow>
-            <TableHead className="text-left text-lg font-bold">Producto</TableHead>
-            <TableHead className="text-left text-lg font-bold">Categoría</TableHead>
-            <TableHead className="text-left text-lg font-bold">Precio</TableHead>
+            <TableHead className="text-left text-lg font-bold">
+              Producto
+            </TableHead>
+            <TableHead className="text-left text-lg font-bold">
+              Categoría
+            </TableHead>
+            <TableHead className="text-left text-lg font-bold">
+              Precio
+            </TableHead>
             <TableHead className="text-left text-lg font-bold">Stock</TableHead>
-            <TableHead className="text-left text-lg font-bold">Acciones</TableHead>
+            <TableHead className="text-left text-lg font-bold">
+              Acciones
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -83,32 +145,45 @@ export default function ProductTable({ showAllProducts }: { showAllProducts: boo
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <Image
-                        className="rounded-md border-2 border-white"
-                        src={product.image}
-                        width={100}
-                        height={100}
-                        alt={product.name}
-                      />
+                    <Image
+  src={
+    product.image && product.image !== "null" && product.image !== "" 
+      ? product.image 
+      : "/Imagenes/default-product.jpg" // Ruta correcta a la imagen predeterminada
+  }
+  width={80}
+  height={80}
+  alt={product.name}
+  className="rounded-lg border"
+/>
+
                       <div>
                         <p className="font-medium text-white">{product.name}</p>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-white">{product.category}</TableCell>
-                  <TableCell className="text-white font-semibold">${product.price}</TableCell>
+                  <TableCell className="text-white">
+                    {product.category}
+                  </TableCell>
+                  <TableCell className="text-white font-semibold">
+                    ${product.price}
+                  </TableCell>
                   <TableCell>
                     {product.stock > 0 ? (
-                      <span className="text-green-400 font-medium">In Stock</span>
+                      <span className="text-green-400 font-medium">
+                        In Stock
+                      </span>
                     ) : (
-                      <span className="text-red-400 font-medium">Out of Stock</span>
+                      <span className="text-red-400 font-medium">
+                        Out of Stock
+                      </span>
                     )}
                   </TableCell>
                   <TableCell className="text-white font-semibold flex gap-2">
-                    <button>
+                    <button onClick={() => handleEdit(product.id)}>
                       <Pencil />
                     </button>
-                    <button>
+                    <button onClick={() => handleDelete(product.id)}>
                       <Trash />
                     </button>
                   </TableCell>
