@@ -36,10 +36,15 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
             <Link href={`/producto/${item.id}`} className="w-full">
               <div className="relative w-full h-64 cursor-pointer overflow-hidden rounded-t-lg">
                 <Image
-                  src={item.image || "/default-image.png"}
+                  src={
+                    item.image && item.image !== "null" && item.image !== ""
+                      ? item.image
+                      : "/Imagenes/default-product.jpg"
+                  }
+                  width={400}
+                  height={400}
                   alt={item.name}
-                  width={500}
-                  height={500}
+                  className="rounded-lg border"
                 />
               </div>
               <h3 className="mt-4 text-lg text-black font-semibold text-center">

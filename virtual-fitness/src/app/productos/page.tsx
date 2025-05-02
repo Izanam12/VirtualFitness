@@ -50,7 +50,7 @@ export default function Productos() {
       <div className="filters space-x-2 mb-6">
         <select
           className="text-black bg-white"
-          onChange={e => {
+          onChange={(e) => {
             setSelectedCategory(e.target.value);
             setCurrentPage(1);
           }}
@@ -59,7 +59,7 @@ export default function Productos() {
           <option className="text-black" value="">
             Todas las categorías
           </option>
-          {categories.map(cat => (
+          {categories.map((cat) => (
             <option className="text-black" key={cat} value={cat}>
               {cat.charAt(0).toUpperCase() + cat.slice(1)}
             </option>
@@ -68,7 +68,7 @@ export default function Productos() {
 
         <select
           className="text-black bg-white"
-          onChange={e => {
+          onChange={(e) => {
             setSortBy(e.target.value);
             setCurrentPage(1);
           }}
@@ -84,7 +84,7 @@ export default function Productos() {
 
         <select
           className="text-black bg-white"
-          onChange={e => {
+          onChange={(e) => {
             setSortOrder(e.target.value);
             setCurrentPage(1);
           }}

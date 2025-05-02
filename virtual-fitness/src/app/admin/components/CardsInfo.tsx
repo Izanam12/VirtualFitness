@@ -9,9 +9,7 @@ export default function CardsInfo() {
 
   useEffect(() => {
     const token = Cookies.get("token");
-    console.log("Token desde la cookie:", token);
     if (!token) {
-      console.error("No se encontró el token. Asegúrate de estar autenticado.");
       return;
     }
     const headers = {
@@ -23,8 +21,12 @@ export default function CardsInfo() {
     fetch("http://127.0.0.1:8000/api/products", { headers })
       .then((res) => res.json())
       .then((data) => {
-        console.log("Productos recibidos:", data);
-        setProductCount(data.length);
+        const products = data?.data?.data;
+        if (Array.isArray(products)) {
+          setProductCount(products.length);
+        } else {
+          setProductCount(0);
+        }
       })
       .catch((err) => console.error("Error al obtener productos:", err));
 
@@ -32,7 +34,6 @@ export default function CardsInfo() {
     fetch("http://127.0.0.1:8000/api/users/role/client", { headers })
       .then((res) => res.json())
       .then((data) => {
-        console.log("Clientes recibidos:", data);
         setClientCount(data.length);
       })
       .catch((err) => console.error("Error al obtener clientes:", err));
@@ -41,7 +42,6 @@ export default function CardsInfo() {
     fetch("http://127.0.0.1:8000/api/users/role/coach", { headers })
       .then((res) => res.json())
       .then((data) => {
-        console.log("Trabajadores recibidos:", data);
         setWorkerCount(data.length);
       })
       .catch((err) => console.error("Error al obtener trabajadores:", err));

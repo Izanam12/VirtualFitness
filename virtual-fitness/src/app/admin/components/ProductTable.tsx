@@ -31,15 +31,21 @@ export default function ProductTable({
   useEffect(() => {
     fetch("http://127.0.0.1:8000/api/products")
       .then((res) => res.json())
-      .then((data: Product[]) => {
-        setProducts(data);
+      .then((responseData) => {
+        const productArray = responseData?.data?.data;
+        if (Array.isArray(productArray)) {
+          setProducts(productArray);
+        } else {
+          setProducts([]);
+        }
         setLoading(false);
       })
       .catch((err) => {
-        console.error("Error al obtener productos:", err);
         setLoading(false);
       });
   }, []);
+  
+  
 
   const productsToShow = showAllProducts ? products : products.slice(0, 5);
 
@@ -149,7 +155,7 @@ export default function ProductTable({
   src={
     product.image && product.image !== "null" && product.image !== "" 
       ? product.image 
-      : "/Imagenes/default-product.jpg" // Ruta correcta a la imagen predeterminada
+      : "/Imagenes/default-product.jpg"
   }
   width={80}
   height={80}
