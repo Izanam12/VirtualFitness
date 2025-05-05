@@ -7,6 +7,7 @@ import Cookies from "js-cookie";
 export default function WorkersClientsCards() {
   const [workers, setWorkers] = useState([]);
   const [clients, setClients] = useState([]);
+  const [admins, setAdmins] = useState([]);
 
   const fetchUsersByRole = async (role, setState) => {
     const token = Cookies.get("token");
@@ -31,6 +32,7 @@ export default function WorkersClientsCards() {
   useEffect(() => {
     fetchUsersByRole("coach", setWorkers);
     fetchUsersByRole("client", setClients);
+    fetchUsersByRole("admin", setAdmins);
   }, []);
 
   const renderList = (title, users) => (
@@ -69,6 +71,7 @@ export default function WorkersClientsCards() {
     <div className="h-full flex flex-col gap-6 bg-black p-4 rounded-2xl shadow-lg">
       {renderList("Trabajadores", workers)}
       {renderList("Clientes", clients)}
+      {renderList("Administradores", admins)}
     </div>
   );
 }
