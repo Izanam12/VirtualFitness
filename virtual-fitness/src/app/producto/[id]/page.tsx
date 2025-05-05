@@ -1,20 +1,25 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { products } from "@/data/productos"; // Importamos los productos
 
-export default function ProductPage({ params }: { params: { id: string } }) {
-  const product = products.find((p) => p.id === parseInt(params.id));
+const API_URL = process.env.API_URL || "http://localhost:8000/api";
 
-  if (!product) {
-    return notFound(); // Si no existe el producto, muestra la página 404
-  }
+export default async function ProductPage({ params }: { params: { id: string } }) {
+  const res = await fetch(`${API_URL}/product/${params.id}`);
+
+  if (!res.ok) return notFound();
+
+  const product = await res.json();
 
   return (
     <div className="pt-[100px] min-h-screen flex justify-center items-center ">
       <div className="flex flex-col md:flex-row items-center bg-white w-full max-w-4xl p-8 rounded-2xl shadow-2xl">
         <div className="relative w-full md:w-1/2 flex justify-center">
           <Image
-            src={product.image}
+            src={
+              product.image && product.image !== "null" && product.image !== ""
+                ? product.image
+                : "/Imagenes/default-product.jpg"
+            }
             alt={product.name}
             width={500}
             height={500}

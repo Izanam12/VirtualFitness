@@ -39,6 +39,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
 Route::post("/login",[LoginController::class, 'login']);
 
 Route::get('/products', [ProductController::class, 'index']);
+Route::get('/product/{id}', [ProductController::class, 'findById']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);

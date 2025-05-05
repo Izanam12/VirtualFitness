@@ -51,7 +51,7 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
                 {item.name}
               </h3>
             </Link>
-            <p className="text-black font-bold">{item.price}</p>
+            <p className="text-black font-bold">${item.price}</p>
             <motion.button
               className="mt-4 flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300 cursor-pointer"
               whileHover={{ scale: 1.1 }}

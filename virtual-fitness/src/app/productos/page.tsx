@@ -47,9 +47,12 @@ export default function Productos() {
 
   return (
     <div className="pt-[100px]">
-      <div className="filters space-x-2 mb-6">
+      {/* Filtros */}
+      <div className="filters flex justify-between items-center p-4 bg-white shadow-md rounded-lg mb-8 mx-4 md:mx-20">
+
+        {/* Selector de Categoría */}
         <select
-          className="text-black bg-white"
+          className="text-black bg-gray-100 p-2 rounded-lg shadow-sm hover:bg-gray-200 transition-all"
           onChange={(e) => {
             setSelectedCategory(e.target.value);
             setCurrentPage(1);
@@ -66,41 +69,46 @@ export default function Productos() {
           ))}
         </select>
 
-        <select
-          className="text-black bg-white"
-          onChange={(e) => {
-            setSortBy(e.target.value);
-            setCurrentPage(1);
-          }}
-          value={sortBy}
-        >
-          <option className="text-black" value="name">
-            Nombre
-          </option>
-          <option className="text-black" value="price">
-            Precio
-          </option>
-        </select>
+        {/* Selector de Orden */}
+        <div className="flex space-x-4">
+          <select
+            className="text-black bg-gray-100 p-2 rounded-lg shadow-sm hover:bg-gray-200 transition-all"
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setCurrentPage(1);
+            }}
+            value={sortBy}
+          >
+            <option className="text-black" value="name">
+              Nombre
+            </option>
+            <option className="text-black" value="price">
+              Precio
+            </option>
+          </select>
 
-        <select
-          className="text-black bg-white"
-          onChange={(e) => {
-            setSortOrder(e.target.value);
-            setCurrentPage(1);
-          }}
-          value={sortOrder}
-        >
-          <option className="text-black" value="asc">
-            Ascendente
-          </option>
-          <option className="text-black" value="desc">
-            Descendente
-          </option>
-        </select>
+          <select
+            className="text-black bg-gray-100 p-2 rounded-lg shadow-sm hover:bg-gray-200 transition-all"
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              setCurrentPage(1);
+            }}
+            value={sortOrder}
+          >
+            <option className="text-black" value="asc">
+              Ascendente
+            </option>
+            <option className="text-black" value="desc">
+              Descendente
+            </option>
+          </select>
+        </div>
       </div>
 
+      {/* Productos */}
       <ProductsSection title="Productos" items={products} />
 
+      {/* Paginación */}
       <div className="flex items-center justify-center space-x-4 mt-6">
         <button
           onClick={prevPage}

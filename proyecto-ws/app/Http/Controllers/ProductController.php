@@ -35,6 +35,20 @@ class ProductController extends Controller
         ]);
     }
 
+    public function findById($id)
+    {
+        try {
+            $product = Product::findOrFail($id);
+
+            return response()->json($product);
+        } catch (Exception $e) {
+            return response()->json([
+                'message' => 'Producto no encontrado'
+            ], 404);
+        }
+    }
+
+
 
 
 
