@@ -23,16 +23,12 @@ export default function EditProfilePage() {
   const [preview, setPreview] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const router = useRouter();
-
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
       const token = Cookies.get('token');
-      if (!token) {
-        router.push('/login');
-        return;
-      }
+      if (!token) return router.push('/login');
 
       try {
         const res = await fetch('http://localhost:8000/api/user', {
@@ -49,8 +45,8 @@ export default function EditProfilePage() {
         setName(data.name);
         setSurname(data.surname);
         setEmail(data.email);
-        setPreview(data.image ? data.image : '/Imagenes/default.jpg');
-      } catch (err) {
+        setPreview(data.image || '/Imagenes/default.jpg');
+      } catch {
         router.push('/login');
       }
     };
@@ -86,12 +82,8 @@ export default function EditProfilePage() {
         body: formData,
       });
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || 'Error al actualizar');
-      }
-
       const result = await res.json();
+      if (!res.ok) throw new Error(result.message || 'Error al actualizar');
       setMessage(result.message);
     } catch (err: any) {
       setMessage(err.message);
@@ -106,13 +98,10 @@ export default function EditProfilePage() {
     }
   };
 
-  const triggerFileInput = () => {
-    fileInputRef.current?.click();
-  };
+  const triggerFileInput = () => fileInputRef.current?.click();
 
   const handleLogout = async () => {
     const token = Cookies.get('token');
-
     if (token) {
       try {
         await fetch('http://localhost:8000/api/logout', {
@@ -123,7 +112,6 @@ export default function EditProfilePage() {
           },
         });
       } catch (error) {
-        // Puedes registrar el error si lo deseas
         console.error('Error al cerrar sesión en el backend:', error);
       }
     }
@@ -132,27 +120,35 @@ export default function EditProfilePage() {
     router.push('/login');
   };
 
-  if (!user) return <p className="text-center mt-10">Cargando...</p>;
+  if (!user) return <p className="text-center mt-10 text-white">Cargando...</p>;
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-300">
+    <div className="flex pt-[100px] items-center justify-center min-h-screen  px-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-md space-y-4"
+        className="w-full max-w-xl bg-[#121212] text-white p-10 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] space-y-6 border border-red-700"
       >
-        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-red-400">
+        <h2 className="text-3xl font-extrabold text-center text-white tracking-wide uppercase">
           Editar Perfil
         </h2>
 
-        {message && <p className="text-center text-green-500 mb-4">{message}</p>}
+        {message && (
+          <p className="text-center text-green-400 font-medium animate-pulse">{message}</p>
+        )}
 
         <div className="flex justify-center">
-          <div onClick={triggerFileInput} className="cursor-pointer">
+          <div
+            onClick={triggerFileInput}
+            className="relative cursor-pointer group"
+          >
             <img
-              src={preview || '/default.jpg'}
+              src={preview || '/Imagenes/default.jpg'}
               alt="Perfil"
-              className="h-28 w-28 object-cover rounded-full border-4 border-white shadow-md hover:opacity-80 transition"
+              className="h-32 w-32 rounded-full object-cover border-4 border-red-500 shadow-xl transition-transform duration-300 group-hover:scale-105"
             />
+            <span className="absolute bottom-0 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-xs text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">
+              Cambiar imagen
+            </span>
           </div>
           <input
             ref={fileInputRef}
@@ -163,74 +159,62 @@ export default function EditProfilePage() {
           />
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nombre</label>
-          <input
-            type="text"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400"
-          />
-        </div>
+        {/* Campos de texto */}
+        {[
+          { label: 'Nombre', value: name, setValue: setName },
+          { label: 'Apellido', value: surname, setValue: setSurname },
+          { label: 'Email', value: email, setValue: setEmail },
+        ].map(({ label, value, setValue }) => (
+          <div className="space-y-1" key={label}>
+            <label className="text-sm text-red-400 font-semibold">{label}</label>
+            <input
+              type={label === 'Email' ? 'email' : 'text'}
+              value={value}
+              onChange={e => setValue(e.target.value)}
+              className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
+            />
+          </div>
+        ))}
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Apellido</label>
-          <input
-            type="text"
-            value={surname}
-            onChange={e => setSurname(e.target.value)}
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Nueva Contraseña</label>
+        <div className="space-y-1">
+          <label className="text-sm text-red-400 font-semibold">Nueva Contraseña</label>
           <input
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            placeholder="Deja en blanco si no quieres cambiarla"
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400"
+            placeholder="Deja en blanco si no la cambias"
+            className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
           />
         </div>
 
         {password && (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Repetir Contraseña</label>
+          <div className="space-y-1">
+            <label className="text-sm text-red-400 font-semibold">Repetir Contraseña</label>
             <input
               type="password"
               value={passwordConfirmation}
               onChange={e => setPasswordConfirmation(e.target.value)}
-              placeholder="Repite la contraseña"
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400"
+              className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
             />
           </div>
         )}
 
-        <button
-          type="submit"
-          className="w-full py-2 px-4 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-        >
-          Guardar Cambios
-        </button>
+        <div className="flex flex-col gap-3 pt-2">
+          <button
+            type="submit"
+            className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-lg transition"
+          >
+            Guardar Cambios
+          </button>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full py-2 px-4 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
-        >
-          Cerrar Sesión
-        </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full py-3 bg-white text-black hover:bg-gray-200 font-semibold rounded-lg shadow-md transition"
+          >
+            Cerrar Sesión
+          </button>
+        </div>
       </form>
     </div>
   );

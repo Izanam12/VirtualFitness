@@ -2,8 +2,10 @@
 
 import { Search, ShoppingCart, User, AlignJustify, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import Cookies from "js-cookie";
+
 
 const navLinks = [
   { name: "Inicio", href: "/" },
@@ -13,6 +15,12 @@ const navLinks = [
 ];
 
 export default function Menu() {
+  const [hasToken, setHasToken] = useState(false);
+  
+    useEffect(() => {
+      const token = Cookies.get("token");
+      setHasToken(!!token);
+    }, []);
   const [isOpen, setIsOpen] = useState(false);
   const toggleMenu = () => setIsOpen(!isOpen);
   const currentPath = usePathname();
@@ -52,9 +60,9 @@ export default function Menu() {
             <Link href={"/checkout"}>
               <ShoppingCart className="w-6 h-6 text-white cursor-pointer hover:text-black" />
             </Link>
-            <Link href={"/login"}>
-              <User className="w-6 h-6 text-white cursor-pointer hover:text-black" />
-            </Link>
+            <Link href={hasToken ? "/mi-perfil" : "/login"}>
+            <User className="w-6 h-6 cursor-pointer hover:text-red-500" />
+          </Link>
           </div>
         </div>
 

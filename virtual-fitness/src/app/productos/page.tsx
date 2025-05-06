@@ -113,7 +113,7 @@ export default function Productos() {
         <button
           onClick={prevPage}
           disabled={currentPage <= 1}
-          className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+          className="px-4 py-2 bg-red-500 rounded disabled:opacity-50"
         >
           Anterior
         </button>
@@ -123,7 +123,7 @@ export default function Productos() {
         <button
           onClick={nextPage}
           disabled={currentPage >= lastPage}
-          className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+          className="px-4 py-2 bg-red-500 rounded disabled:opacity-50"
         >
           Siguiente
         </button>
