@@ -5,6 +5,7 @@ import Link from "next/link";
 import React from "react";
 import { ShoppingBasket } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { Product } from "@/data/productos";
 
 interface ProductsSectionProps {
@@ -56,6 +57,10 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
               className="mt-4 flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300 cursor-pointer"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
+              onClick={() => {
+                // Aquí puedes también llamar a una función que agregue el producto al carrito real
+                toast.success(`${item.name} agregado al carrito`);
+              }}
             >
               <ShoppingBasket className="w-5 h-5" />
               Agregar al Carrito
