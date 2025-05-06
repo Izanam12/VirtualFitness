@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Cookies from 'js-cookie';
+import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface LoginResponse {
@@ -61,8 +62,23 @@ export default function LoginPage() {
     }
   };
 
+  const handleLogout = () => {
+    Cookies.remove('token');
+    router.push('/');
+  };
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-300">
+    <div className="relative flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-300">
+
+      {/* Botón Salir siempre visible */}
+      <button
+        onClick={handleLogout}
+        className="absolute top-4 right-4 flex items-center gap-2 px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all"
+      >
+        <LogOut size={20} />
+        <span>Salir</span>
+      </button>
+
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-md space-y-4"
