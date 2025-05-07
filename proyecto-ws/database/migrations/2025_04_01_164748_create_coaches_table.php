@@ -19,6 +19,8 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->decimal('fee', 10, 2)->nullable();
             $table->integer('experience')->nullable();
+            $table->json('work_days')->default(json_encode(['monday', 'tuesday', 'wednesday', 'thursday', 'friday']));
+            $table->json('holidays')->default(json_encode(['2025-12-25', '2025-12-31', '2025-01-08']));
             $table->timestamps();
         });
     }

@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UsersController;
 use App\Http\Controllers\UserController;
@@ -9,6 +8,8 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ShoppingCartController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\BookingController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +35,9 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::delete('/products/delete/{id}',[ProductController::class, 'delete']);
 
     Route::get('/orders', [OrderController::class, 'index']);
+
+    Route::get('/bookings', [BookingController::class, 'index']);
+    Route::post('/booking/{id}', [BookingController::class, 'update']);   
 });
 
 Route::post("/login",[LoginController::class, 'login']);
@@ -54,6 +58,16 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/order/create', [OrderController::class, 'store']);
     Route::get('/order/get/{id}', [OrderController::class, 'show']);
+
+    Route::get('/bookings/user', [BookingController::class, 'getUserBookings']);
+    Route::post('/bookings/new', [BookingController::class, 'store']);
+    Route::post('/bookings/cancel/{id}', [BookingController::class, 'cancel']); 
+});
+
+Route::middleware(['auth:sanctum', 'role:admin,coach'])->group(function () {
+    Route::get('/bookings/coach', [BookingController::class, 'getCoachBookings']);
+    Route::post('/bookings/delegate/{id}', [BookingController::class, 'delegate']);
+    Route::post('/bookings/addNote/{id}', [BookingController::class, 'addNote']);
 });
 
 
