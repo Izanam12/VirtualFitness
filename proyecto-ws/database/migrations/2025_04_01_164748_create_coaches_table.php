@@ -21,6 +21,7 @@ return new class extends Migration
             $table->integer('experience')->nullable();
             $table->json('work_days')->default(json_encode(['monday', 'tuesday', 'wednesday', 'thursday', 'friday']));
             $table->json('holidays')->default(json_encode(['2025-12-25', '2025-12-31', '2025-01-08']));
+            $table->json('working_hours')->default(json_encode(['start' => '09:00', 'end' => '17:00']));
             $table->timestamps();
         });
     }

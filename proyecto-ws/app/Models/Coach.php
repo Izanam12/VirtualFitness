@@ -17,16 +17,19 @@ class Coach extends Model
         'experience',
         'work_days',
         'holidays',
+        'working_hours',
     ];
 
     protected $casts = [
         'work_days' => 'array',
         'holidays' => 'array',
+        'working_hours' => 'array',
     ];
 
     protected $attributes = [
         'work_days' => '["monday", "tuesday", "wednesday", "thursday", "friday"]',
         'holidays' => '["2025-12-25", "2025-12-31", "2025-01-08"]',
+        'working_hours' => '{"start": "09:00", "end": "17:00"}',
     ];
 
     public function user()
@@ -48,12 +51,20 @@ class Coach extends Model
     }
 
     public function isAvailableAt(Carbon $time): bool
-    {
-        $day = strtolower($time->format('l'));
-        $date = $time->format('Y-m-d');
+{
+    $day = strtolower($time->format('l'));
+    $date = $time->format('Y-m-d');
+    $hour = $time->format('H:i');
 
-        return in_array($day, $this->work_days ?? [])
-            && !in_array($date, $this->holidays ?? [])
-            && !$this->hasBookingAt($time);
-    }
+    $workingHours = $this->working_hours ?? ['start' => '00:00', 'end' => '23:59'];
+    $startHour = $workingHours['start'] ?? '00:00';
+    $endHour = $workingHours['end'] ?? '23:59';
+
+    return in_array($day, $this->work_days ?? [])
+        && !in_array($date, $this->holidays ?? [])
+        && !$this->hasBookingAt($time)
+        && $hour >= $startHour
+        && $hour < $endHour;
+}
+
 }
