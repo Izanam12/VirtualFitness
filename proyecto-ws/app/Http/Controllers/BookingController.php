@@ -35,8 +35,14 @@ class BookingController extends Controller
 
     public function getCoachBookings()
     {
-        $userId = auth()->id();
-        $bookings = Booking::where('coach_id', $userId)->get();
+        $user = auth()->user();
+        $coach = Coach::where('user_id', $user->id)->first();
+
+        if (!$coach) {
+            return response()->json(['error' => 'Este usuario no es un coach.'], 404);
+        }
+
+        $bookings = Booking::where('coach_id', $coach->id)->get();
 
         return response()->json($bookings);
     }
@@ -73,96 +79,102 @@ class BookingController extends Controller
     }
 
     public function cancel(Booking $booking)
-{
-    $user = auth()->user();
+    {
+        $user = auth()->user();
 
-    if ($booking->user_id !== $user->id) {
-        return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
-    }
-
-    if (!$booking->isCancelable()) {
-        return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
-    }
-
-    $booking->status =  BookingStatus::Cancelada;
-    $booking->save();
-
-    return response()->json(['message' => 'Reserva cancelada con éxito.']);
-}
-
-public function delegate(Request $request, Booking $booking)
-{
-    $request->validate([
-        'new_coach_id' => 'required|exists:coaches,id',
-    ]);
-
-    $user = auth()->user();
-    $originalCoach = $user->coach ?? null;
-
-    if (!$originalCoach || $booking->coach_id !== $originalCoach->id) {
-        return response()->json(['error' => 'No tienes permiso para delegar esta reserva.'], 403);
-    }
-
-    if ($booking->status !== BookingStatus::Pendiente) {
-        return response()->json(['error' => 'Solo se pueden delegar reservas pendientes.'], 422);
-    }
-
-    $booking->delegated_to_coach_id = $request->input('new_coach_id');
-    $booking->save();
-
-    return response()->json(['message' => 'Reserva delegada correctamente.']);
-}
-
-public function addNote(Request $request, Booking $booking)
-{
-    $request->validate([
-        'note' => 'required|string|max:1000',
-    ]);
-
-    $userCoach = auth()->user()->coach ?? null;
-
-    if (!$userCoach) {
-        return response()->json(['error' => 'Solo los entrenadores pueden añadir notas.'], 403);
-    }
-
-    $isAssigned = $booking->coach_id === $userCoach->id;
-    $isDelegated = $booking->delegated_to_coach_id === $userCoach->id;
-
-    if (!$isAssigned && !$isDelegated) {
-        return response()->json(['error' => 'No estás asignado a esta reserva.'], 403);
-    }
-
-    if ($booking->status !== BookingStatus::Completada) {
-        return response()->json(['error' => 'Solo puedes añadir notas a reservas completadas.'], 422);
-    }
-
-    $booking->notes = $request->input('note');
-    $booking->save();
-
-    return response()->json(['message' => 'Nota añadida con éxito.']);
-}
-
-public function update(Request $request, Booking $booking)
-{
-    $data = $request->validated();
-
-    if (isset($data['coach_id'])) {
-        $coach = Coach::findOrFail($data['coach_id']);
-        $startTime = Carbon::parse($data['start_time']);
-        if (!$coach->isAvailableAt($startTime)) {
-            return response()->json(['error' => 'El entrenador no está disponible en esta hora.'], 422);
+        if ($booking->user_id !== $user->id) {
+            return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
         }
-        $booking->coach_id = $coach->id;
+
+        if (!$booking->isCancelable()) {
+            return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
+        }
+
+        $booking->status =  BookingStatus::Cancelada;
+        $booking->save();
+
+        return response()->json(['message' => 'Reserva cancelada con éxito.']);
     }
 
-    if (isset($data['start_time'])) {
-        $booking->start_time = Carbon::parse($data['start_time']);
+    public function delegate(Request $request, $id)
+    {
+        $request->validate([
+            'new_coach_id' => 'required|exists:coaches,id',
+        ]);
+
+        $booking = Booking::findOrFail($id);
+        $user = auth()->user();
+        $originalCoach = $user->coach ?? null;
+
+        if (!$originalCoach || $booking->coach_id !== $originalCoach->id) {
+            return response()->json(['error' => 'No tienes permiso para delegar esta reserva.'], 403);
+        }
+
+        if ($booking->status !== BookingStatus::Pendiente) {
+            return response()->json(['error' => 'Solo se pueden delegar reservas pendientes.'], 422);
+        }
+
+        $newCoach = Coach::findOrFail($request->input('new_coach_id'));
+        $startTime = Carbon::parse($booking->start_time);
+
+        if (!$newCoach->isAvailableAt($startTime)) {
+            return response()->json(['error' => 'El nuevo entrenador no está disponible a esa hora.'], 422);
+        }
+
+        $booking->coach_id = $newCoach->id;
+        $booking->save();
+
+        return response()->json(['message' => 'Reserva delegada correctamente.']);
     }
 
-    $booking->save();
+    public function addNote(Request $request, Booking $booking)
+    {
+        $request->validate([
+            'note' => 'required|string|max:1000',
+        ]);
 
-    return response()->json(['message' => 'Reserva actualizada con éxito.', 'booking' => $booking]);
-}
+        $userCoach = auth()->user()->coach ?? null;
 
+        if (!$userCoach) {
+            return response()->json(['error' => 'Solo los entrenadores pueden añadir notas.'], 403);
+        }
 
+        $isAssigned = $booking->coach_id === $userCoach->id;
+        $isDelegated = $booking->delegated_to_coach_id === $userCoach->id;
+
+        if (!$isAssigned && !$isDelegated) {
+            return response()->json(['error' => 'No estás asignado a esta reserva.'], 403);
+        }
+
+        if ($booking->status !== BookingStatus::Completada) {
+            return response()->json(['error' => 'Solo puedes añadir notas a reservas completadas.'], 422);
+        }
+
+        $booking->notes = $request->input('note');
+        $booking->save();
+
+        return response()->json(['message' => 'Nota añadida con éxito.']);
+    }
+
+    public function update(Request $request, Booking $booking)
+    {
+        $data = $request->validated();
+
+        if (isset($data['coach_id'])) {
+            $coach = Coach::findOrFail($data['coach_id']);
+            $startTime = Carbon::parse($data['start_time']);
+            if (!$coach->isAvailableAt($startTime)) {
+                return response()->json(['error' => 'El entrenador no está disponible en esta hora.'], 422);
+            }
+            $booking->coach_id = $coach->id;
+        }
+
+        if (isset($data['start_time'])) {
+            $booking->start_time = Carbon::parse($data['start_time']);
+        }
+
+        $booking->save();
+
+        return response()->json(['message' => 'Reserva actualizada con éxito.', 'booking' => $booking]);
+    }
 }

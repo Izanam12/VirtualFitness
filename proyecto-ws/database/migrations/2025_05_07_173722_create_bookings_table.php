@@ -17,8 +17,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('coach_id')->constrained()->onDelete('cascade'); 
-            $table->foreignId('delegated_to_coach_id')->nullable()->constrained('coaches')->onDelete('set null');
-
             $table->dateTime('start_time');
             $table->enum('status', ['pendiente', 'completada', 'cancelada'])->default('pendiente');
             $table->text('notes')->nullable();
