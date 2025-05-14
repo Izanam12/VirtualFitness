@@ -127,22 +127,24 @@ class BookingController extends Controller
         return response()->json(['message' => 'Reserva delegada correctamente.']);
     }
 
-    public function addNote(Request $request, Booking $booking)
+    public function addNote(Request $request, $id)
     {
         $request->validate([
             'note' => 'required|string|max:1000',
         ]);
 
-        $userCoach = auth()->user()->coach ?? null;
+        $booking = Booking::findOrFail($id);
+
+        $booking->refresh();
+
+        $user = auth()->user();
+        $userCoach = $user->coach;
 
         if (!$userCoach) {
             return response()->json(['error' => 'Solo los entrenadores pueden añadir notas.'], 403);
         }
 
-        $isAssigned = $booking->coach_id === $userCoach->id;
-        $isDelegated = $booking->delegated_to_coach_id === $userCoach->id;
-
-        if (!$isAssigned && !$isDelegated) {
+        if ($booking->coach_id !== $userCoach->id) {
             return response()->json(['error' => 'No estás asignado a esta reserva.'], 403);
         }
 
