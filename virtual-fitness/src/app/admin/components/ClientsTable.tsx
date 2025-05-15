@@ -50,7 +50,10 @@ export default function ClientsTable() {
   const SkeletonRow = () => (
     <TableRow>
       <TableCell>
-        <div className="w-10 h-10 bg-gray-700 rounded-full animate-pulse" />
+        <div className="flex items-center gap-3 animate-pulse">
+          <div className="w-[80px] h-[80px] bg-gray-700 rounded-full" />
+          <div className="h-4 bg-gray-700 rounded w-24" />
+        </div>
       </TableCell>
       <TableCell>
         <div className="h-4 bg-gray-700 rounded w-24 animate-pulse" />
@@ -71,15 +74,15 @@ export default function ClientsTable() {
   );
 
   return (
-    <div>
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Imagen</TableHead>
-            <TableHead>Nombre</TableHead>
-            <TableHead>Apellido</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Acciones</TableHead>
+    <div className="bg-black p-4 rounded-2xl shadow-lg">
+      <Table className="w-full border border-red-600 rounded-xl overflow-hidden">
+        <TableHeader className="bg-red-600 text-white">
+          <TableRow>
+            <TableHead className="text-left text-lg font-bold">Cliente</TableHead>
+            <TableHead className="text-left text-lg font-bold">Nombre</TableHead>
+            <TableHead className="text-left text-lg font-bold">Apellido</TableHead>
+            <TableHead className="text-left text-lg font-bold">Email</TableHead>
+            <TableHead className="text-left text-lg font-bold">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -87,30 +90,36 @@ export default function ClientsTable() {
             Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
           ) : clients.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5}>No hay clientes disponibles.</TableCell>
+              <TableCell colSpan={5} className="text-white text-center">
+                No hay clientes disponibles.
+              </TableCell>
             </TableRow>
           ) : (
             clients.map((client) => (
-              <TableRow key={client.id}>
+              <TableRow
+                key={client.id}
+                className="hover:bg-red-500/30 transition duration-300"
+              >
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Image
-                      className="rounded-full"
+                      className="rounded-full border"
                       src={
                         client.image && client.image !== "null" && client.image !== ""
                           ? client.image
                           : "/Imagenes/default.jpg"
                       }
-                      width={40}
-                      height={40}
+                      width={80}
+                      height={80}
                       alt={`${client.name} ${client.surname}`}
                     />
+                    <p className="font-medium text-white">{client.name}</p>
                   </div>
                 </TableCell>
-                <TableCell>{client.name}</TableCell>
-                <TableCell>{client.surname}</TableCell>
-                <TableCell>{client.email}</TableCell>
-                <TableCell>
+                <TableCell className="text-white">{client.name}</TableCell>
+                <TableCell className="text-white">{client.surname}</TableCell>
+                <TableCell className="text-white">{client.email}</TableCell>
+                <TableCell className="text-white font-semibold">
                   <div className="flex items-center gap-2">
                     <button>
                       <UserPen />
