@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Table,
   TableBody,
@@ -10,6 +12,7 @@ import Image from "next/image";
 import { Pencil, Trash } from "lucide-react";
 import { useEffect, useState } from "react";
 import Cookies from "js-cookie";
+import { toast } from "sonner";
 
 interface Product {
   id: number;
@@ -27,6 +30,7 @@ export default function ProductTable({
 }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   useEffect(() => {
     fetch("http://127.0.0.1:8000/api/products")
@@ -44,10 +48,58 @@ export default function ProductTable({
         setLoading(false);
       });
   }, []);
-  
-  
 
   const productsToShow = showAllProducts ? products : products.slice(0, 5);
+
+  const getAuthToken = (): string | null => {
+    const token = Cookies.get("token");
+    return token || null;
+  };
+
+  const handleEdit = (productId: number) => {
+    const token = getAuthToken();
+    if (!token) {
+      toast.error("No estás autenticado");
+      return;
+    }
+
+    console.log(`Edit product with id: ${productId}`);
+    // Aquí podrías redirigir a una página de edición
+  };
+
+  const confirmDelete = () => {
+    if (!productToDelete) return;
+
+    const token = getAuthToken();
+    if (!token) {
+      toast.error("No estás autenticado");
+      return;
+    }
+
+    fetch(`http://127.0.0.1:8000/api/products/delete/${productToDelete.id}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.response === "ok") {
+          setProducts((prev) =>
+            prev.filter((product) => product.id !== productToDelete.id)
+          );
+          toast.success(`"${productToDelete.name}" eliminado exitosamente`);
+        } else {
+          toast.error("Error al eliminar el producto");
+        }
+        setProductToDelete(null);
+      })
+      .catch(() => {
+        toast.error("Error de red al eliminar el producto");
+        setProductToDelete(null);
+      });
+  };
 
   const SkeletonRow = () => (
     <TableRow>
@@ -72,73 +124,16 @@ export default function ProductTable({
     </TableRow>
   );
 
-  const getAuthToken = (): string | null => {
-    const token = Cookies.get("token");
-    return token ? token : null;
-  };
-
-  const handleEdit = (productId: number) => {
-    const token = getAuthToken();
-    if (!token) {
-      alert("No estás autenticado");
-      return;
-    }
-
-    console.log(`Edit product with id: ${productId}`);
-    // Redirigir a modificar-producto.
-  };
-
-  const handleDelete = (productId: number) => {
-    const token = getAuthToken();
-    if (!token) {
-      alert("No estás autenticado");
-      return;
-    }
-
-    const confirmDelete = window.confirm(
-      "¿Estás seguro de que deseas eliminar este producto?"
-    );
-    if (confirmDelete) {
-      fetch(`http://127.0.0.1:8000/api/products/delete/${productId}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      })
-        .then((response) => response.json())
-        .then((data) => {
-          if (data.response === "ok") {
-            setProducts((prevProducts) =>
-              prevProducts.filter((product) => product.id !== productId)
-            );
-            alert("Producto eliminado exitosamente");
-          } else {
-            alert("Error al eliminar el producto");
-          }
-        })
-        .catch((err) => console.error("Error al eliminar el producto:", err));
-    }
-  };
-
   return (
-    <div className="bg-black p-4 rounded-2xl shadow-lg">
+    <div className="bg-black p-4 rounded-2xl shadow-lg relative">
       <Table className="w-full border border-red-600 rounded-xl overflow-hidden">
         <TableHeader className="bg-red-600 text-white">
           <TableRow>
-            <TableHead className="text-left text-lg font-bold">
-              Producto
-            </TableHead>
-            <TableHead className="text-left text-lg font-bold">
-              Categoría
-            </TableHead>
-            <TableHead className="text-left text-lg font-bold">
-              Precio
-            </TableHead>
+            <TableHead className="text-left text-lg font-bold">Producto</TableHead>
+            <TableHead className="text-left text-lg font-bold">Categoría</TableHead>
+            <TableHead className="text-left text-lg font-bold">Precio</TableHead>
             <TableHead className="text-left text-lg font-bold">Stock</TableHead>
-            <TableHead className="text-left text-lg font-bold">
-              Acciones
-            </TableHead>
+            <TableHead className="text-left text-lg font-bold">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -151,21 +146,18 @@ export default function ProductTable({
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
-                    <Image
-  src={
-    product.image && product.image !== "null" && product.image !== "" 
-      ? product.image 
-      : "/Imagenes/default-product.jpg"
-  }
-  width={80}
-  height={80}
-  alt={product.name}
-  className="rounded-lg border"
-/>
-
-                      <div>
-                        <p className="font-medium text-white">{product.name}</p>
-                      </div>
+                      <Image
+                        src={
+                          product.image && product.image !== "null" && product.image !== ""
+                            ? product.image
+                            : "/Imagenes/default-product.jpg"
+                        }
+                        width={80}
+                        height={80}
+                        alt={product.name}
+                        className="rounded-lg border"
+                      />
+                      <p className="font-medium text-white">{product.name}</p>
                     </div>
                   </TableCell>
                   <TableCell className="text-white">
@@ -176,13 +168,9 @@ export default function ProductTable({
                   </TableCell>
                   <TableCell>
                     {product.stock > 0 ? (
-                      <span className="text-green-400 font-medium">
-                        In Stock
-                      </span>
+                      <span className="text-green-400 font-medium">In Stock</span>
                     ) : (
-                      <span className="text-red-400 font-medium">
-                        Out of Stock
-                      </span>
+                      <span className="text-red-400 font-medium">Out of Stock</span>
                     )}
                   </TableCell>
                   <TableCell className="text-white font-semibold">
@@ -190,7 +178,7 @@ export default function ProductTable({
                       <button onClick={() => handleEdit(product.id)}>
                         <Pencil />
                       </button>
-                      <button onClick={() => handleDelete(product.id)}>
+                      <button onClick={() => setProductToDelete(product)}>
                         <Trash />
                       </button>
                     </div>
@@ -199,6 +187,32 @@ export default function ProductTable({
               ))}
         </TableBody>
       </Table>
+
+      {/* Modal de confirmación */}
+      {productToDelete && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg">
+            <h2 className="text-xl font-bold mb-4 text-black">¿Eliminar producto?</h2>
+            <p className="mb-6 text-gray-700">
+              Estás a punto de eliminar <strong>{productToDelete.name}</strong>. ¿Deseas continuar?
+            </p>
+            <div className="flex justify-end gap-4">
+              <button
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 text-black"
+                onClick={() => setProductToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+                onClick={confirmDelete}
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
