@@ -113,7 +113,6 @@ export default function ClientsTable() {
                       height={80}
                       alt={`${client.name} ${client.surname}`}
                     />
-                    <p className="font-medium text-white">{client.name}</p>
                   </div>
                 </TableCell>
                 <TableCell className="text-white">{client.name}</TableCell>
