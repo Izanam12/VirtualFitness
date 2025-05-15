@@ -109,7 +109,7 @@ export default function WorkersTable() {
                       src={
                         worker.image && worker.image !== "null" && worker.image !== ""
                           ? worker.image
-                          : "/Imagenes/default-user.jpg"
+                          : "/Imagenes/default.jpg"
                       }
                       width={40}
                       height={40}

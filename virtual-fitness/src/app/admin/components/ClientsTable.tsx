@@ -99,7 +99,7 @@ export default function ClientsTable() {
                       src={
                         client.image && client.image !== "null" && client.image !== ""
                           ? client.image
-                          : "/Imagenes/default-user.jpg"
+                          : "/Imagenes/default.jpg"
                       }
                       width={40}
                       height={40}

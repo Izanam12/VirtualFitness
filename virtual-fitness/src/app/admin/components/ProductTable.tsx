@@ -40,7 +40,7 @@ export default function ProductTable({
         }
         setLoading(false);
       })
-      .catch((err) => {
+      .catch(() => {
         setLoading(false);
       });
   }, []);
