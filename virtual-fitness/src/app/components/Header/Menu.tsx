@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, ShoppingCart, User, AlignJustify, X } from "lucide-react";
+import {ShoppingCart, User, AlignJustify, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -56,7 +56,6 @@ export default function Menu() {
 
           {/* Iconos alineados a la derecha */}
           <div className="flex space-x-4">
-            <Search className="w-6 h-6 text-white cursor-pointer hover:text-black" />
             <Link href={"/checkout"}>
               <ShoppingCart className="w-6 h-6 text-white cursor-pointer hover:text-black" />
             </Link>

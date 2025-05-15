@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Search, ShoppingCart, User } from "lucide-react";
+import {ShoppingCart, User } from "lucide-react";
 import Nav from "./Nav";
 import Menu from "./Menu";
 import Link from "next/link";
@@ -38,7 +38,6 @@ export default function Header() {
 
         {/* Iconos - Solo visibles en pantallas grandes */}
         <div className="hidden lg:flex space-x-4">
-          <Search className="w-6 h-6 cursor-pointer hover:text-red-500" />
           <Link href={"/checkout"}>
             <ShoppingCart className="w-6 h-6 cursor-pointer hover:text-red-500" />
           </Link>
