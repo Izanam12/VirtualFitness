@@ -169,7 +169,7 @@ export default function ProductTable({
                     </div>
                   </TableCell>
                   <TableCell className="text-white">
-                    {product.category}
+                    {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
                   </TableCell>
                   <TableCell className="text-white font-semibold">
                     ${product.price}
@@ -185,13 +185,15 @@ export default function ProductTable({
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-white font-semibold flex gap-2">
-                    <button onClick={() => handleEdit(product.id)}>
-                      <Pencil />
-                    </button>
-                    <button onClick={() => handleDelete(product.id)}>
-                      <Trash />
-                    </button>
+                  <TableCell className="text-white font-semibold">
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleEdit(product.id)}>
+                        <Pencil />
+                      </button>
+                      <button onClick={() => handleDelete(product.id)}>
+                        <Trash />
+                      </button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
