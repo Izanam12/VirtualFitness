@@ -13,6 +13,7 @@ class Order extends Model
         'user_id',
         'status',
         'total',
+        'payment_status',
     ];
 
     public function items()
