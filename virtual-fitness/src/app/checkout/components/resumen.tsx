@@ -14,7 +14,7 @@ export default function Resumen({ cart = [] }: ResumenProps) {
     return acc + price * item.qty;
   }, 0);
 
-  const gestion = 0;
+  const gestion: number = 0;
   const total = subtotal + gestion;
 
   return (

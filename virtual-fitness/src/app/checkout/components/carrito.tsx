@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { Minus, Plus, X } from "lucide-react";
 
+import { toast } from "sonner";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
 interface CartItem {
@@ -14,6 +16,7 @@ interface CartItem {
     name: string;
     price: number | string;
     image: string;
+    stock: number;
     category: string;
     description: string;
   };
@@ -105,7 +108,15 @@ export default function Carrito({
                   </span>
                   <button
                     className="p-2 bg-red-500 rounded-md"
-                    onClick={() => handleQuantityChange(item.id, item.qty + 1)}
+                    onClick={() => {
+                      if (item.qty < item.product.stock) {
+                        handleQuantityChange(item.id, item.qty + 1);
+                      } else {
+                        toast.error(
+                          `Solo hay ${item.product.stock} unidades disponibles de ${item.product.name}`
+                        );
+                      }
+                    }}
                   >
                     <Plus size={16} />
                   </button>
