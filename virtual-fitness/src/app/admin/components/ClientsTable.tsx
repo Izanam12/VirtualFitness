@@ -23,10 +23,12 @@ export default function ClientsTable() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   useEffect(() => {
     const token = Cookies.get("token");
 
-    fetch("http://127.0.0.1:8000/api/users/role/client", {
+    fetch(`${API_URL}/users/role/client`, {
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",

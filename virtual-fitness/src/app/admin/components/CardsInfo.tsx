@@ -17,8 +17,10 @@ export default function CardsInfo() {
       Accept: "application/json",
     };
 
+    const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
     // Obtener productos
-    fetch("http://127.0.0.1:8000/api/products", { headers })
+    fetch(`${API_URL}/products`, { headers })
       .then((res) => res.json())
       .then((data) => {
         const products = data?.data?.data;
@@ -31,7 +33,7 @@ export default function CardsInfo() {
       .catch((err) => console.error("Error al obtener productos:", err));
 
     // Obtener clientes
-    fetch("http://127.0.0.1:8000/api/users/role/client", { headers })
+    fetch(`${API_URL}/users/role/client`, { headers })
       .then((res) => res.json())
       .then((data) => {
         setClientCount(data.length);
@@ -39,7 +41,7 @@ export default function CardsInfo() {
       .catch((err) => console.error("Error al obtener clientes:", err));
 
     // Obtener trabajadores
-    fetch("http://127.0.0.1:8000/api/users/role/coach", { headers })
+    fetch(`${API_URL}/users/role/coach`, { headers })
       .then((res) => res.json())
       .then((data) => {
         setWorkerCount(data.length);

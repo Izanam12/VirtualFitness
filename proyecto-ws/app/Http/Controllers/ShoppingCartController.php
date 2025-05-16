@@ -22,22 +22,26 @@ class ShoppingCartController extends Controller
         $request->validate([
             'qty' => 'nullable|integer|min:1',
         ]);
-        
-        $quantity = $validatedData['qty'] ?? 1;
+
+        $quantity = $request->input('qty', 1);
 
         $userId = auth()->id();
-    
+
+        if (!$userId) {
+            return response()->json(['message' => 'No autenticado'], 401);
+        }
+
         $product = Product::find($id);
         if (!$product) {
             return response()->json(['message' => 'Producto no encontrado'], 404);
         }
-    
+
         $cartItem = ShoppingCart::where('user_id', $userId)
-                                ->where('product_id', $id)
-                                ->first();
-    
+            ->where('product_id', $id)
+            ->first();
+
         if ($cartItem) {
-            $cartItem->increment('qty', $request->qty);
+            $cartItem->increment('qty', $quantity);
         } else {
             ShoppingCart::create([
                 'user_id' => $userId,
@@ -45,10 +49,11 @@ class ShoppingCartController extends Controller
                 'qty' => $quantity,
             ]);
         }
-    
+
         return response()->json(['message' => 'Producto agregado al carrito'], 201);
     }
-    
+
+
 
     public function update(Request $request, $id)
     {

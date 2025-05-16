@@ -16,6 +16,8 @@ export default function RegisterPage() {
   const [message, setMessage] = useState('');
   const router = useRouter();
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   useEffect(() => {
     const token = Cookies.get('token');
     if (token) {
@@ -45,7 +47,7 @@ export default function RegisterPage() {
     if (image) formData.append('image', image);
 
     try {
-      const res = await fetch('http://localhost:8000/api/register', {
+      const res = await fetch(`${API_URL}/register`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',

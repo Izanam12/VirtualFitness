@@ -10,6 +10,9 @@ import { Product } from "@/data/productos";
 import Cookies from "js-cookie";
 import { useRouter } from "next/navigation";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
+
 interface ProductsSectionProps {
   title: string;
   items: Product[];
@@ -72,7 +75,7 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
 
                 try {
                   const res = await fetch(
-                    `http://localhost:8000/api/cart/add/${item.id}`,
+                    `${API_URL}/cart/add/${item.id}`,
                     {
                       method: "POST",
                       headers: {

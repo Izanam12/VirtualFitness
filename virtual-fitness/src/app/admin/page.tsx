@@ -15,6 +15,8 @@ export default function AdminDashboard() {
   const [isAuthorized, setIsAuthorized] = useState(false);
   const router = useRouter();
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   useEffect(() => {
     const token = Cookies.get("token");
 
@@ -25,7 +27,7 @@ export default function AdminDashboard() {
 
     const fetchUser = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/user", {
+        const res = await fetch(`${API_URL}/user`, {
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: "application/json",

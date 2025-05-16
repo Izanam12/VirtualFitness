@@ -25,13 +25,15 @@ export default function EditProfilePage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   useEffect(() => {
     const fetchUser = async () => {
       const token = Cookies.get('token');
       if (!token) return router.push('/login');
 
       try {
-        const res = await fetch('http://localhost:8000/api/user', {
+        const res = await fetch(`${API_URL}/user`, {
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: 'application/json',
@@ -73,7 +75,7 @@ export default function EditProfilePage() {
     if (image) formData.append('image', image);
 
     try {
-      const res = await fetch('http://localhost:8000/api/user/update', {
+      const res = await fetch(`${API_URL}/user/update`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -104,7 +106,7 @@ export default function EditProfilePage() {
     const token = Cookies.get('token');
     if (token) {
       try {
-        await fetch('http://localhost:8000/api/logout', {
+        await fetch(`${API_URL}/logout`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,

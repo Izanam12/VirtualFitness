@@ -24,10 +24,12 @@ export default function WorkersTable() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   useEffect(() => {
     const token = Cookies.get("token");
 
-    fetch("http://127.0.0.1:8000/api/users/role/coach", {
+    fetch(`${API_URL}/users/role/coach`, {
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
@@ -90,7 +92,7 @@ export default function WorkersTable() {
 
     const confirmDelete = window.confirm("¿Estás seguro de que deseas eliminar este trabajador?");
     if (confirmDelete) {
-      fetch(`http://127.0.0.1:8000/api/users/delete/${id}`, {
+      fetch(`${API_URL}/users/delete/${id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",

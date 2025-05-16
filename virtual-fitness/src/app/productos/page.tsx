@@ -14,12 +14,14 @@ export default function Productos() {
   const [lastPage, setLastPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const API_URL = process.env.REACT_APP_API_URL || "http://localhost:8000/api";
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
   const fetchProducts = async () => {
     try {
       const res = await fetch(
-        `${API_URL}/products?category=${selectedCategory}&sortBy=${sortBy}&sortOrder=${sortOrder}&page=${currentPage}&search=${encodeURIComponent(searchTerm)}`
+        `${API_URL}/products?category=${selectedCategory}&sortBy=${sortBy}&sortOrder=${sortOrder}&page=${currentPage}&search=${encodeURIComponent(
+          searchTerm
+        )}`
       );
 
       const json = await res.json();
@@ -39,8 +41,8 @@ export default function Productos() {
   };
 
   useEffect(() => {
-  fetchProducts();
-}, [selectedCategory, sortBy, sortOrder, currentPage, searchTerm]);
+    fetchProducts();
+  }, [selectedCategory, sortBy, sortOrder, currentPage, searchTerm]);
 
   const prevPage = () => {
     if (currentPage > 1) setCurrentPage(currentPage - 1);
@@ -49,7 +51,6 @@ export default function Productos() {
   const nextPage = () => {
     if (currentPage < lastPage) setCurrentPage(currentPage + 1);
   };
-
 
   return (
     <div className="pt-[100px]">
@@ -126,8 +127,7 @@ export default function Productos() {
       </div>
 
       {/* Productos filtrados */}
-     <ProductsSection title="Productos" items={products} />
-
+      <ProductsSection title="Productos" items={products} />
 
       {/* Paginación */}
       <div className="flex items-center justify-center space-x-4 mt-6">

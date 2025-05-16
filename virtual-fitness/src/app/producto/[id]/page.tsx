@@ -1,14 +1,68 @@
-import { notFound } from "next/navigation";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Cookies from "js-cookie";
+import { toast } from "sonner";
 
-const API_URL = process.env.API_URL || "http://localhost:8000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
-export default async function ProductPage({ params }: { params: { id: string } }) {
-  const res = await fetch(`${API_URL}/product/${params.id}`);
+export default function ProductPage({ params }: { params: { id: string } }) {
+  const [product, setProduct] = useState<any>(null);
+  const router = useRouter();
 
-  if (!res.ok) return notFound();
+  useEffect(() => {
+    const fetchProduct = async () => {
+      const res = await fetch(`${API_URL}/product/${params.id}`);
+      if (!res.ok) {
+        router.push("/404");
+        return;
+      }
+      const data = await res.json();
+      setProduct(data);
+    };
 
-  const product = await res.json();
+    fetchProduct();
+  }, [params.id, router]);
+
+  const handleAddToCart = async () => {
+    const token = Cookies.get("token");
+
+    if (!token) {
+      toast.error("Debes iniciar sesión para añadir al carrito");
+      router.push("/login");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/cart/add/${product.id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ qty: 1 }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Error al agregar al carrito");
+      }
+
+      toast.success(`${product.name} agregado al carrito`);
+    } catch (error: any) {
+      toast.error(error.message || "Error inesperado");
+    }
+  };
+
+  if (!product) {
+    return (
+      <div className="pt-[100px] text-center text-lg text-gray-600">
+        Cargando producto...
+      </div>
+    );
+  }
 
   return (
     <div className="pt-[100px] min-h-screen flex justify-center items-center ">
@@ -37,7 +91,10 @@ export default async function ProductPage({ params }: { params: { id: string } }
             {product.description}
           </p>
           <div className="mt-6 flex justify-center md:justify-start space-x-4">
-            <button className="bg-red-600 text-white py-3 px-6 rounded-xl text-lg font-medium hover:bg-red-700 transition-all shadow-md">
+            <button
+              onClick={handleAddToCart}
+              className="bg-red-600 text-white py-3 px-6 rounded-xl text-lg font-medium hover:bg-red-700 transition-all shadow-md"
+            >
               Añadir al carrito
             </button>
             <button className="bg-black text-white py-3 px-6 rounded-xl text-lg font-medium hover:bg-gray-800 transition-all shadow-md">

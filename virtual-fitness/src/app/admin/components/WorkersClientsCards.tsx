@@ -9,11 +9,13 @@ export default function WorkersClientsCards() {
   const [clients, setClients] = useState([]);
   const [admins, setAdmins] = useState([]);
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   const fetchUsersByRole = async (role, setState) => {
     const token = Cookies.get("token");
 
     try {
-      const res = await fetch(`http://localhost:8000/api/users/role/${role}`, {
+      const res = await fetch(`${API_URL}/users/role/${role}`, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",

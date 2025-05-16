@@ -32,8 +32,10 @@ export default function ProductTable({
   const [loading, setLoading] = useState(true);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/products")
+    fetch(`${API_URL}/products`)
       .then((res) => res.json())
       .then((responseData) => {
         const productArray = responseData?.data?.data;
@@ -76,7 +78,7 @@ export default function ProductTable({
       return;
     }
 
-    fetch(`http://127.0.0.1:8000/api/products/delete/${productToDelete.id}`, {
+    fetch(`${API_URL}/products/delete/${productToDelete.id}`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
