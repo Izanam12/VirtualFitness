@@ -7,6 +7,8 @@ import { ShoppingBasket } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Product } from "@/data/productos";
+import Cookies from "js-cookie";
+import { useRouter } from "next/navigation";
 
 interface ProductsSectionProps {
   title: string;
@@ -14,6 +16,8 @@ interface ProductsSectionProps {
 }
 
 const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
+  const router = useRouter();
+
   return (
     <section className="list-section px-4 md:px-10 lg:px-20 py-10">
       <motion.h2
@@ -57,9 +61,41 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
               className="mt-4 flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300 cursor-pointer"
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => {
-                // Aquí puedes también llamar a una función que agregue el producto al carrito real
-                toast.success(`${item.name} agregado al carrito`);
+              onClick={async () => {
+                const token = Cookies.get("token");
+
+                if (!token) {
+                  toast.error("Debes iniciar sesión para agregar al carrito");
+                  router.push("/login");
+                  return;
+                }
+
+                try {
+                  const res = await fetch(
+                    `http://localhost:8000/api/cart/add/${item.id}`,
+                    {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                      },
+                      credentials: "include",
+                      body: JSON.stringify({
+                        qty: 1,
+                      }),
+                    }
+                  );
+
+                  if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(
+                      data.message || "Error al agregar al carrito"
+                    );
+                  }
+
+                  toast.success(`${item.name} agregado al carrito`);
+                } catch (error: any) {
+                  toast.error(error.message || "Error inesperado");
+                }
               }}
             >
               <ShoppingBasket className="w-5 h-5" />
