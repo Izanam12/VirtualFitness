@@ -1,73 +1,131 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import { useState } from 'react';
-import { Minus, Plus, X } from 'lucide-react';
+import Image from "next/image";
+import { Minus, Plus, X } from "lucide-react";
 
-export interface Product {
+const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
+interface CartItem {
   id: number;
-  name: string;
-  price: string;
-  image: string;
-  category: string;
-  description: string;
+  product_id: number;
+  qty: number;
+  product: {
+    id: number;
+    name: string;
+    price: number | string;
+    image: string;
+    category: string;
+    description: string;
+  };
 }
 
-export const products: Product[] = [
-  { id: 1, image: "/Imagenes/test.png", name: "Creatine Monohydrate - 300g", price: "29,90 €", category: "CREATINA", description:"Creatina Monohidratada para mejorar el rendimiento en entrenamientos de alta intensidad y fuerza." },
-  { id: 2, image: "/Imagenes/test.png", name: "Protein Whey - 1700g", price: "32,99 €", category: "PROTEÍNA", description:"Proteína Whey de alta calidad, ideal para aumentar la masa muscular y la recuperación post-entrenamiento." }
-];
+export default function Carrito({
+  cart,
+  setCart,
+}: {
+  cart: CartItem[];
+  setCart: React.Dispatch<React.SetStateAction<CartItem[]>>;
+}) {
+  const handleQuantityChange = async (id: number, newQty: number) => {
+    const validatedQty = Math.max(1, newQty);
 
-export default function ProductList() {
+    try {
+      const res = await fetch(`${API_URL}/cart/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ qty: validatedQty }),
+      });
+
+      if (!res.ok) throw new Error("No se pudo actualizar cantidad");
+
+      setCart((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, qty: validatedQty } : item
+        )
+      );
+    } catch (error) {
+      console.error("Error actualizando cantidad:", error);
+    }
+  };
+
+  const handleRemoveItem = async (id: number) => {
+    try {
+      const res = await fetch(`${API_URL}/cart/remove/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!res.ok) throw new Error("Error al eliminar el producto");
+
+      setCart((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error("Error al eliminar:", error);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
-      ))}
-    </div>
-  );
-}
+      {cart.map((item) => {
+        const price = Number(item.product?.price ?? 0);
+        const total = price * item.qty;
 
-function ProductCard({ product }: { product: Product }) {
-  const [quantity, setQuantity] = useState(1);
-
-  return (
-    <div className="flex items-center justify-between bg-black border border-red-500 p-10 rounded-lg shadow-md w-full">
-      <div className="flex items-center gap-4 w-3/4">
-        <div className="relative w-24 h-24">
-          <Image
-            src={product.image}
-            alt={product.name}
-            layout="fill"
-            objectFit="cover"
-            className="rounded-lg"
-          />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-white">{product.name}</h2>
-          <div className="flex items-center mt-2">
-            <button
-              className="p-2 bg-red-500 rounded-md"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-            >
-              <Minus size={16} />
-            </button>
-            <span className="px-4 text-lg font-medium text-white">{quantity.toString().padStart(2, '0')}</span>
-            <button
-              className="p-2 bg-red-500 rounded-md"
-              onClick={() => setQuantity(quantity + 1)}
-            >
-              <Plus size={16} />
-            </button>
+        return (
+          <div
+            key={item.id}
+            className="flex items-center justify-between bg-black border border-red-500 p-10 rounded-lg shadow-md w-full"
+          >
+            <div className="flex items-center gap-4 w-3/4">
+              <div className="relative w-24 h-24">
+                <Image
+                  src={
+                    item.product.image && item.product.image !== "null"
+                      ? item.product.image
+                      : "/Imagenes/default-product.jpg"
+                  }
+                  alt={item.product.name}
+                  layout="fill"
+                  objectFit="cover"
+                  className="rounded-lg"
+                />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-white">
+                  {item.product.name}
+                </h2>
+                <div className="flex items-center mt-2">
+                  <button
+                    className="p-2 bg-red-500 rounded-md"
+                    onClick={() => handleQuantityChange(item.id, item.qty - 1)}
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <span className="px-4 text-lg font-medium text-white">
+                    {item.qty.toString().padStart(2, "0")}
+                  </span>
+                  <button
+                    className="p-2 bg-red-500 rounded-md"
+                    onClick={() => handleQuantityChange(item.id, item.qty + 1)}
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 w-1/4 justify-end">
+              <span className="text-xl font-bold text-white">
+                € {total.toFixed(2)}
+              </span>
+              <button
+                className="text-gray-400 hover:text-red-500"
+                onClick={() => handleRemoveItem(item.id)}
+              >
+                <X size={20} />
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
-      <div className="flex items-center gap-4 w-1/4 justify-end">
-        <span className="text-xl font-bold text-white">{product.price}</span>
-        <button className="text-gray-400 hover:text-red-500">
-          <X size={20} />
-        </button>
-      </div>
+        );
+      })}
     </div>
   );
 }
