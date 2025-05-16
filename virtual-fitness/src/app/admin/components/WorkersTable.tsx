@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Table,
   TableBody,
@@ -10,6 +12,7 @@ import { UserPen, Trash } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import Cookies from "js-cookie";
+import { toast } from "sonner";
 
 interface Worker {
   id: number;
@@ -23,6 +26,7 @@ interface Worker {
 export default function WorkersTable() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [loading, setLoading] = useState(true);
+  const [workerToDelete, setWorkerToDelete] = useState<Worker | null>(null);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
@@ -37,11 +41,7 @@ export default function WorkersTable() {
     })
       .then((res) => res.json())
       .then((data) => {
-        if (Array.isArray(data)) {
-          setWorkers(data);
-        } else {
-          setWorkers([]);
-        }
+        setWorkers(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch((err) => {
@@ -49,6 +49,45 @@ export default function WorkersTable() {
         setLoading(false);
       });
   }, []);
+
+  const handleEdit = (id: number) => {
+    console.log(`Edit worker with id: ${id}`);
+  };
+
+  const confirmDelete = () => {
+    if (!workerToDelete) return;
+
+    const token = Cookies.get("token");
+    if (!token) {
+      toast.error("No estás autenticado");
+      return;
+    }
+
+    fetch(`${API_URL}/users/delete/${workerToDelete.id}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.response === "ok") {
+          setWorkers((prev) =>
+            prev.filter((worker) => worker.id !== workerToDelete.id)
+          );
+          toast.success("Trabajador eliminado exitosamente");
+        } else {
+          toast.error("Error al eliminar el trabajador");
+        }
+        setWorkerToDelete(null);
+      })
+      .catch((err) => {
+        console.error("Error al eliminar:", err);
+        toast.error("Error de red al eliminar el trabajador");
+        setWorkerToDelete(null);
+      });
+  };
 
   const SkeletonRow = () => (
     <TableRow>
@@ -79,41 +118,8 @@ export default function WorkersTable() {
     </TableRow>
   );
 
-  const handleEdit = (id: number) => {
-    console.log(`Edit worker with id: ${id}`);
-  };
-
-  const handleDelete = (id: number) => {
-    const token = Cookies.get("token");
-    if (!token) {
-      alert("No estás autenticado");
-      return;
-    }
-
-    const confirmDelete = window.confirm("¿Estás seguro de que deseas eliminar este trabajador?");
-    if (confirmDelete) {
-      fetch(`${API_URL}/users/delete/${id}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.response === "ok") {
-            setWorkers((prev) => prev.filter((worker) => worker.id !== id));
-            alert("Trabajador eliminado exitosamente");
-          } else {
-            alert("Error al eliminar el trabajador");
-          }
-        })
-        .catch((err) => console.error("Error al eliminar:", err));
-    }
-  };
-
   return (
-    <div className="bg-black p-4 rounded-2xl shadow-lg">
+    <div className="bg-black p-4 rounded-2xl shadow-lg relative">
       <Table className="w-full border border-red-600 rounded-xl overflow-hidden">
         <TableHeader className="bg-red-600 text-white">
           <TableRow>
@@ -157,7 +163,7 @@ export default function WorkersTable() {
                       <button onClick={() => handleEdit(worker.id)}>
                         <UserPen />
                       </button>
-                      <button onClick={() => handleDelete(worker.id)}>
+                      <button onClick={() => setWorkerToDelete(worker)}>
                         <Trash />
                       </button>
                     </div>
@@ -166,6 +172,37 @@ export default function WorkersTable() {
               ))}
         </TableBody>
       </Table>
+
+      {/* Modal Confirmación de Eliminación */}
+      {workerToDelete && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg">
+            <h2 className="text-xl font-bold mb-4 text-black">
+              ¿Eliminar trabajador?
+            </h2>
+            <p className="mb-6 text-gray-700">
+              Estás a punto de eliminar a{" "}
+              <strong>
+                {workerToDelete.name} {workerToDelete.surname}
+              </strong>. ¿Deseas continuar?
+            </p>
+            <div className="flex justify-end gap-4">
+              <button
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 text-black"
+                onClick={() => setWorkerToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+                onClick={confirmDelete}
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
