@@ -1,8 +1,11 @@
+'use client';
+
 interface ResumenProps {
   cart?: {
     id: number;
     qty: number;
     product: {
+      name: string;
       price: number | string;
     };
   }[];
@@ -16,6 +19,47 @@ export default function Resumen({ cart = [] }: ResumenProps) {
 
   const gestion: number = 0;
   const total = subtotal + gestion;
+
+  const handleCheckout = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/api/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          items: cart.map((item) => ({
+            id: item.id,
+            name: item.product.name,
+            price: item.product.price,
+            quantity: item.qty,
+          })),
+        }),
+      });
+
+      const contentType = response.headers.get("content-type");
+
+      if (!contentType?.includes("application/json")) {
+        const text = await response.text();
+        console.error("Respuesta no JSON:", text);
+        alert("Error inesperado: el servidor no devolvió JSON.");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert("Error: No se recibió una URL de Stripe.");
+        console.error("Respuesta incompleta:", data);
+      }
+    } catch (error) {
+      console.error("Error al procesar el pago:", error);
+      alert("Hubo un error al intentar finalizar la compra.");
+    }
+  };
 
   return (
     <div className="bg-black border border-red-500 p-6 rounded-lg shadow-md w-full">
@@ -38,7 +82,10 @@ export default function Resumen({ cart = [] }: ResumenProps) {
         <span>{total.toFixed(2)} €</span>
       </div>
 
-      <button className="w-full bg-red-600 text-white py-2 mt-4 rounded-lg hover:bg-red-700">
+      <button
+        onClick={handleCheckout}
+        className="w-full bg-red-600 text-white py-2 mt-4 rounded-lg hover:bg-red-700"
+      >
         Finalizar compra
       </button>
     </div>

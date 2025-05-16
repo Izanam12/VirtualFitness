@@ -10,6 +10,9 @@ use App\Models\OrderItem;
 use App\Enums\OrderStatus;
 use App\Models\Product;
 use Exception;
+use Stripe\Stripe;
+use Stripe\Checkout\Session;
+use Symfony\Component\HttpFoundation\Request;
 
 class OrderController extends Controller
 {
@@ -23,7 +26,6 @@ class OrderController extends Controller
 
         $orders = Order::all();
         return response()->json($orders);
-        
     }
 
     /**
@@ -45,7 +47,7 @@ class OrderController extends Controller
     public function store()
     {
         $userId = auth()->id();
-        
+
         $cartItems = ShoppingCart::where('user_id', $userId)->get();
 
         if ($cartItems->isEmpty()) {
@@ -59,17 +61,17 @@ class OrderController extends Controller
 
             $product = Product::find($cartItem->product_id);
 
-        if (!$product || $product->stock < $cartItem->qty) {
-            return response()->json([
-                'message' => "No hay suficiente stock para el producto: {$product->name}"
-            ], 400);
-        }
+            if (!$product || $product->stock < $cartItem->qty) {
+                return response()->json([
+                    'message' => "No hay suficiente stock para el producto: {$product->name}"
+                ], 400);
+            }
 
             $total += $cartItem->product->price * $cartItem->qty;
 
             $orderItems[] = [
                 'product_id' => $cartItem->product_id,
-                'qty' => $cartItem->qty,    
+                'qty' => $cartItem->qty,
                 'price' => $cartItem->product->price,
             ];
         }
@@ -106,19 +108,19 @@ class OrderController extends Controller
     {
         $userId = auth()->id();
 
-    $order = Order::where('id', $id)
-                  ->where('user_id', $userId)
-                  ->with('items.product')
-                  ->first();
+        $order = Order::where('id', $id)
+            ->where('user_id', $userId)
+            ->with('items.product')
+            ->first();
 
-    if (!$order) {
-        return response()->json(['message' => 'Pedido no encontrado o no autorizado'], 403);
-    }
+        if (!$order) {
+            return response()->json(['message' => 'Pedido no encontrado o no autorizado'], 403);
+        }
 
-    return response()->json([
-        'message' => 'Detalles del pedido',
-        'order' => $order
-    ], 200);
+        return response()->json([
+            'message' => 'Detalles del pedido',
+            'order' => $order
+        ], 200);
     }
 
     /**
@@ -160,4 +162,83 @@ class OrderController extends Controller
             return response()->json(['response' => 'error'], 500);
         }
     }
+
+
+    public function checkout(Request $request)
+{
+    \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
+
+    $lineItems = collect($request->items)->map(function ($item) {
+        return [
+            'price_data' => [
+                'currency' => 'eur',
+                'product_data' => [
+                    'name' => $item['name'],
+                ],
+                'unit_amount' => intval(floatval($item['price']) * 100),
+            ],
+            'quantity' => $item['quantity'],
+        ];
+    });
+
+    $session = Session::create([
+        'payment_method_types' => ['card'],
+        'line_items' => $lineItems->toArray(),
+        'mode' => 'payment',
+        'success_url' => route('checkout.success') . '?session_id={CHECKOUT_SESSION_ID}',
+        'cancel_url' => route('checkout.cancel'),
+        'metadata' => [
+            'user_id' => auth()->id(),
+            'cart' => json_encode($request->items),
+        ],
+    ]);
+
+    return response()->json(['url' => $session->url]);
+}
+
+
+   public function success(Request $request)
+{
+    \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
+
+    $sessionId = $request->get('session_id');
+    $session = \Stripe\Checkout\Session::retrieve($sessionId);
+    $userId = $session->metadata->user_id ?? auth()->id();
+
+    $cartItems = json_decode($session->metadata->cart ?? '[]', true);
+
+    if (!$userId || empty($cartItems)) {
+        return response()->json(['error' => 'No se pudo recuperar el carrito.'], 400);
+    }
+
+    $total = $session->amount_total / 100;
+
+    $order = Order::create([
+        'user_id' => $userId,
+        'total' => $total,
+        'status' => OrderStatus::READY,
+        'payment_id' => $session->payment_intent,
+    ]);
+
+    foreach ($cartItems as $item) {
+        $product = Product::find($item['id']);
+        if ($product) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $product->id,
+                'qty' => $item['quantity'],
+                'price' => $product->price,
+            ]);
+
+            $product->decrement('stock', $item['quantity']);
+        }
+    }
+
+    ShoppingCart::where('user_id', $userId)->delete();
+
+    return redirect('http://localhost:3000/success');
+
+}
+
+
 }

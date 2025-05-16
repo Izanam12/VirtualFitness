@@ -52,11 +52,6 @@ class ProductController extends Controller
             ], 404);
         }
     }
-
-
-
-
-
     public function store(Request $request)
     {
         $request->validate([
