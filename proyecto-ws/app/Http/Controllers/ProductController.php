@@ -17,6 +17,10 @@ class ProductController extends Controller
             $query->where('category', $request->category);
         }
 
+        if ($request->has('search') && $request->search) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
         if ($request->has('sortBy') && in_array($request->sortBy, ['name', 'price'])) {
             $query->orderBy($request->sortBy, $request->get('sortOrder', 'asc'));
         }
@@ -34,6 +38,7 @@ class ProductController extends Controller
             ]
         ]);
     }
+
 
     public function findById($id)
     {
