@@ -590,6 +590,7 @@ class ComposerStaticInitfe33f98a750b8c5a51b30c78bd3fab21
         'App\\Models\\Coach' => __DIR__ . '/../..' . '/app/Models/Coach.php',
         'App\\Models\\Order' => __DIR__ . '/../..' . '/app/Models/Order.php',
         'App\\Models\\OrderItem' => __DIR__ . '/../..' . '/app/Models/OrderItem.php',
+        'App\\Models\\PendingOrder' => __DIR__ . '/../..' . '/app/Models/PendingOrder.php',
         'App\\Models\\Product' => __DIR__ . '/../..' . '/app/Models/Product.php',
         'App\\Models\\ShoppingCart' => __DIR__ . '/../..' . '/app/Models/ShoppingCart.php',
         'App\\Models\\User' => __DIR__ . '/../..' . '/app/Models/User.php',

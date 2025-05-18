@@ -17,13 +17,9 @@ use App\Http\Controllers\OrderController;
 Route::get('/', function () {
     return view('welcome');
 });
-
 Route::middleware(['web'])->group(function () {
     Route::get('/checkout/success', [OrderController::class, 'success'])->name('checkout.success');
 });
-
 Route::get('/checkout/cancel', function () {
     return response()->json(['message' => 'Pago cancelado']);
 })->name('checkout.cancel');
-
-

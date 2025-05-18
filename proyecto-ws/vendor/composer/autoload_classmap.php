@@ -45,6 +45,7 @@ return array(
     'App\\Models\\Coach' => $baseDir . '/app/Models/Coach.php',
     'App\\Models\\Order' => $baseDir . '/app/Models/Order.php',
     'App\\Models\\OrderItem' => $baseDir . '/app/Models/OrderItem.php',
+    'App\\Models\\PendingOrder' => $baseDir . '/app/Models/PendingOrder.php',
     'App\\Models\\Product' => $baseDir . '/app/Models/Product.php',
     'App\\Models\\ShoppingCart' => $baseDir . '/app/Models/ShoppingCart.php',
     'App\\Models\\User' => $baseDir . '/app/Models/User.php',

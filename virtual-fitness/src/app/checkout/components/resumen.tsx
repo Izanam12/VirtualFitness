@@ -1,10 +1,11 @@
-'use client';
+"use client";
 
 interface ResumenProps {
   cart?: {
     id: number;
     qty: number;
     product: {
+      id: number;
       name: string;
       price: number | string;
     };
@@ -30,7 +31,7 @@ export default function Resumen({ cart = [] }: ResumenProps) {
         credentials: "include",
         body: JSON.stringify({
           items: cart.map((item) => ({
-            id: item.id,
+            id: item.product.id,
             name: item.product.name,
             price: item.product.price,
             quantity: item.qty,
