@@ -9,6 +9,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ShoppingCartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\EmailVerificationController;
 
 
 /*
@@ -74,5 +75,6 @@ Route::middleware(['auth:sanctum', 'coach'])->group(function () {
 
 
 Route::post("/register", [RegisterController::class, 'register']);
-
+Route::post('/verify-email', [EmailVerificationController::class, 'verify']);
+Route::post('/resend-code', [EmailVerificationController::class, 'resendCode']);
 

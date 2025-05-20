@@ -80,8 +80,8 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
                       method: "POST",
                       headers: {
                         "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
                       },
-                      credentials: "include",
                       body: JSON.stringify({
                         qty: 1,
                       }),

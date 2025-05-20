@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Minus, Plus, X } from "lucide-react";
 
 import { toast } from "sonner";
+import Cookies from "js-cookie";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
@@ -31,12 +32,14 @@ export default function Carrito({
 }) {
   const handleQuantityChange = async (id: number, newQty: number) => {
     const validatedQty = Math.max(1, newQty);
+    const token = Cookies.get("token");
 
     try {
       const res = await fetch(`${API_URL}/cart/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        headers: { "Content-Type": "application/json", 
+           Authorization: `Bearer ${token}`
+        },
         body: JSON.stringify({ qty: validatedQty }),
       });
 
@@ -125,7 +128,7 @@ export default function Carrito({
             </div>
             <div className="flex items-center gap-4 w-1/4 justify-end">
               <span className="text-xl font-bold text-white">
-                € {total.toFixed(2)}
+                 {total.toFixed(2)}€
               </span>
               <button
                 className="text-gray-400 hover:text-red-500"

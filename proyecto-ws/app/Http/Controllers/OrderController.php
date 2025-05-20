@@ -9,9 +9,14 @@ use App\Models\Product;
 use App\Models\ShoppingCart;
 use App\Enums\OrderStatus;
 
+use App\Mail\OrderConfirmedMail;
 use Illuminate\Http\Request;
 use Stripe\Stripe;
 use Stripe\Checkout\Session as StripeSession;
+
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\VerifyCodeMail;
 
 class OrderController extends Controller
 {
@@ -112,9 +117,25 @@ class OrderController extends Controller
 
     public function checkout(Request $request)
     {
+        $user = auth()->user();
+
+        if (is_null($user->email_verified_at)) {
+            try {
+                Mail::to($user->email)->send(new VerifyCodeMail($user));
+                Log::info("Correo de verificación enviado a {$user->email}");
+            } catch (\Exception $e) {
+                Log::error("Fallo al enviar correo a {$user->email}: " . $e->getMessage());
+            }
+
+            return response()->json([
+                'redirect' => 'http://localhost:3000/verify-email',
+                'message' => 'Debes verificar tu correo antes de continuar.'
+            ], 403);
+        }
+
         Stripe::setApiKey(env('STRIPE_SECRET'));
 
-        $userId = auth()->id();
+        $userId = $user->id;
 
         $cartData = array_map(function ($item) {
             return [
@@ -122,6 +143,7 @@ class OrderController extends Controller
                 'quantity' => $item['quantity'] ?? $item['qty'] ?? 1,
             ];
         }, $request->items);
+
         $cartData = json_decode(json_encode($cartData), true);
 
         if (empty($cartData)) {
@@ -152,6 +174,7 @@ class OrderController extends Controller
             'mode' => 'payment',
             'success_url' => route('checkout.success') . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => route('checkout.cancel'),
+            'customer_email' => $user->email,
             'metadata' => [
                 'pending_order_id' => $pendingOrder->id,
             ],
@@ -159,6 +182,7 @@ class OrderController extends Controller
 
         return response()->json(['url' => $session->url]);
     }
+
 
     public function success(Request $request)
     {
@@ -186,6 +210,7 @@ class OrderController extends Controller
             'total' => $total,
             'status' => OrderStatus::READY,
             'payment_id' => $session->payment_intent,
+
         ]);
 
         foreach ($cartItems as $item) {
@@ -205,6 +230,15 @@ class OrderController extends Controller
         ShoppingCart::where('user_id', $userId)->delete();
         $pendingOrder->delete();
 
+        $order->load(['user', 'items.product']);
+        
+        try {
+            $user = $order->user;
+            Mail::to($user->email)->send(new OrderConfirmedMail($order));
+            Log::info("Correo de confirmación enviado a {$user->email}");
+        } catch (\Exception $e) {
+            Log::error("Fallo al enviar correo a {$user->email}: " . $e->getMessage());
+        }
         return redirect('http://localhost:3000/success')
             ->withCookie(cookie('order_id', $order->id, 60));
     }

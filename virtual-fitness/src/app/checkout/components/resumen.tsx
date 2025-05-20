@@ -1,4 +1,5 @@
 "use client";
+import Cookies from "js-cookie";
 
 interface ResumenProps {
   cart?: {
@@ -23,12 +24,13 @@ export default function Resumen({ cart = [] }: ResumenProps) {
 
   const handleCheckout = async () => {
     try {
+      const token = Cookies.get("token");
       const response = await fetch("http://localhost:8000/api/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
         },
-        credentials: "include",
         body: JSON.stringify({
           items: cart.map((item) => ({
             id: item.product.id,
@@ -50,11 +52,14 @@ export default function Resumen({ cart = [] }: ResumenProps) {
 
       const data = await response.json();
 
+      if (response.status === 403 && data.redirect) {
+        window.location.href = data.redirect;
+        return;
+      }
       if (data.url) {
         window.location.href = data.url;
       } else {
         alert("Error: No se recibió una URL de Stripe.");
-        console.error("Respuesta incompleta:", data);
       }
     } catch (error) {
       console.error("Error al procesar el pago:", error);

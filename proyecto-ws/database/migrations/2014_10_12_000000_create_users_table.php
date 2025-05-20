@@ -20,6 +20,8 @@ return new class extends Migration
             $table->string("surname");
             $table->string('email')->unique();
             $table->string("role");
+            $table->string('verification_code')->nullable();
+            $table->timestamp('verification_code_expires_at')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->timestamps();

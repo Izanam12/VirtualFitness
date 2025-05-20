@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Cookies from 'js-cookie';
 import { LogOut } from 'lucide-react';
+import Cookies from 'js-cookie';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -19,11 +19,7 @@ export default function RegisterPage() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
   useEffect(() => {
-    const token = Cookies.get('token');
-    if (token) {
-      router.push('/');
-    }
-  }, [router]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,23 +43,31 @@ export default function RegisterPage() {
     if (image) formData.append('image', image);
 
     try {
+      await fetch(`${API_URL}/sanctum/csrf-cookie`, {
+        credentials: 'include',
+      });
+
       const res = await fetch(`${API_URL}/register`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
         },
+        credentials: 'include',
         body: formData,
       });
 
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.message || 'Error al registrar');
-      }
-
+      }    
       const result = await res.json();
+      Cookies.set('token', result.token, {
+        expires: 2 / 24,
+        secure: true,
+        sameSite: 'lax',
+      });
       setMessage(result.message);
-      Cookies.set('token', result.token, { expires: 2 / 24 });
-      router.push('/');
+      router.push(`/`);
     } catch (err: any) {
       setMessage(err.message);
     }
@@ -82,13 +86,16 @@ export default function RegisterPage() {
   };
 
   const handleLogout = () => {
-    Cookies.remove('token');
-    router.push('/');
+    fetch(`${API_URL}/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    }).finally(() => {
+      router.push('/');
+    });
   };
 
   return (
     <div className="relative flex items-center justify-center min-h-screen bg-[#121212] px-4 py-16">
-      {/* Botón "Salir" */}
       <button
         onClick={handleLogout}
         className="absolute top-4 right-4 flex items-center gap-2 px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 shadow-lg transition-all"
@@ -100,7 +107,6 @@ export default function RegisterPage() {
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-[#1a1a1a] border border-red-700 p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] space-y-6 text-white"
-
       >
         <h2 className="text-3xl font-extrabold text-center text-white tracking-wide uppercase">
           Crear Cuenta

@@ -22,7 +22,9 @@ export default function Checkout() {
     const fetchCart = async () => {
       try {
         const res = await fetch(`${API_URL}/cart`, {
-          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         });
         if (!res.ok) throw new Error("Error al cargar carrito");
         const data = await res.json();

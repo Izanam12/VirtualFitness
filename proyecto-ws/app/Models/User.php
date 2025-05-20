@@ -20,6 +20,9 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'verification_code',
+        'email_verified_at',
+        'verification_code_expires_at',
     ];
 
     protected $hidden = [
@@ -28,6 +31,7 @@ class User extends Authenticatable
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'verification_code_expires_at' => 'datetime',
         'role' => UserRole::class,
     ];
 
