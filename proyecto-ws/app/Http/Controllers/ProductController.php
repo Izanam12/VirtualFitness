@@ -63,7 +63,11 @@ class ProductController extends Controller
             'stock' => 'required|integer|min:0'
         ]);
 
-        $path = $request->file('image')->store('products', 'public');
+        $path = null;
+
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('products', 'public');
+        }
 
         $product = Product::create([
             'image' => $path,
@@ -76,6 +80,7 @@ class ProductController extends Controller
 
         return response()->json([
             'message' => 'Producto creado exitosamente',
+            'response' => 'ok',
             'product' => $product
         ], 201);
     }
@@ -121,7 +126,10 @@ class ProductController extends Controller
 
             return response()->json(['response' => 'ok'], 200);
         } catch (Exception $e) {
-            return response()->json(['response' => 'error'], 500);
+            return response()->json([
+                'response' => 'error',
+                'message' => $e->getMessage(),
+            ], 500);
         }
     }
 }

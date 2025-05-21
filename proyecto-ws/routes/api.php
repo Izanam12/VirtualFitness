@@ -10,6 +10,7 @@ use App\Http\Controllers\ShoppingCartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\EmailVerificationController;
+use App\Enums\ProductCategory;
 
 
 /*
@@ -78,3 +79,8 @@ Route::post("/register", [RegisterController::class, 'register']);
 Route::post('/verify-email', [EmailVerificationController::class, 'verify']);
 Route::post('/resend-code', [EmailVerificationController::class, 'resendCode']);
 
+Route::get('/product-categories', function () {
+    return response()->json([
+        'categories' => ProductCategory::values(),
+    ]);
+});
