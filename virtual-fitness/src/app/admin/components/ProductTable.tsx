@@ -100,7 +100,7 @@ export default function ProductTable({ showAllProducts = true }: { showAllProduc
           setProducts((prev) => prev.filter((p) => p.id !== productToDelete.id));
           toast.success(`"${productToDelete.name}" eliminado exitosamente`);
         } else {
-          toast.error("Error al eliminar el producto");
+          toast.error("El producto se encuentra en un pedido y no puede ser eliminado.");
         }
         setProductToDelete(null);
       })
@@ -349,6 +349,33 @@ export default function ProductTable({ showAllProducts = true }: { showAllProduc
                 onClick={handleAddProduct}
               >
                 Guardar
+              </button>
+            </div>
+
+
+          </div>
+        </div>
+      )}
+      {productToDelete && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg">
+            <h2 className="text-xl font-bold mb-4 text-black">¿Eliminar producto?</h2>
+            <p className="mb-6 text-gray-700">
+              Estás a punto de eliminar <strong>{productToDelete.name}</strong>.
+              ¿Deseas continuar?
+            </p>
+            <div className="flex justify-end gap-4">
+              <button
+                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 text-black"
+                onClick={() => setProductToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+                onClick={confirmDelete}
+              >
+                Eliminar
               </button>
             </div>
           </div>
