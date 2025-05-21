@@ -12,7 +12,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Enums\ProductCategory;
 use App\Enums\OrderStatus;
-
+use App\Http\Controllers\AdminVerificationController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -92,3 +92,7 @@ Route::middleware('auth:sanctum')->get('/order-status', function () {
         'statuses' => OrderStatus::values(),
     ]);
 });
+
+Route::get('/admin/verificar/{id}', [AdminVerificationController::class, 'show']);
+Route::get('/admin/verificar/{id}', [AdminVerificationController::class, 'show']);
+Route::post('/admin/verificar/{id}', [AdminVerificationController::class, 'confirm']);

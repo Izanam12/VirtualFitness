@@ -8,6 +8,7 @@ enum OrderStatus: string
     case PROCESSING = 'processing';
     case READY = 'ready';
     case CANCELLED = 'cancelled';
+    case DELIVERED = 'delivered';
 
     public static function values(): array
     {
@@ -15,6 +16,7 @@ enum OrderStatus: string
             self::PENDING->value,
             self::PROCESSING->value,
             self::READY->value,
+            self::DELIVERED->value,
             self::CANCELLED->value,
         ];
     }
