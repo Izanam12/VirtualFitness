@@ -52,7 +52,7 @@
                             <p style="text-align: center; color: #d1d5db; font-size: 14px;">Muestra este código al
                                 recoger tu pedido:</p>
                             <div style="text-align: center; margin-top: 16px;">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ urlencode(url('http://192.168.1.134:3000/verify/' . $order->id)) }}"
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ urlencode(url('http://192.168.8.221:3000/verify/' . $order->id)) }}"
                                     alt="Código QR"
                                     style="max-width: 200px; border-radius: 6px; background: white; padding: 8px;">
                             </div>
@@ -60,10 +60,10 @@
 
                             <!-- Mapa de ubicación -->
                             <h2 style="color: #ef4444; margin-top: 40px;">Lugar de recogida</h2>
-                            <p style="text-align: center; color: #d1d5db; font-size: 14px;">Virtual Fitness, Gavà</p>
+                            <p style="text-align: center; color: #d1d5db; font-size: 14px;">Virtual Fitness, Sant Boi de Llobregat</p>
                             <div style="text-align: center; margin-top: 16px;">
                                 <a href="https://maps.app.goo.gl/RWKTjjz6MAExGwVv6" target="_blank">
-                                    <img src="https://maps.googleapis.com/maps/api/staticmap?center=41.348008,2.027833&zoom=15&size=600x300&markers=color:red%7C41.348008,2.027833&key=TU_API_KEY"
+                                    <img src="https://maps.googleapis.com/maps/api/staticmap?center=41.348008,2.027833&zoom=15&size=600x300&markers=color:red%7C41.348008,2.027833&key=GOOGLE_MAPS_API_KEY_REMOVED"
                                         alt="Mapa de recogida" width="100%"
                                         style="border-radius: 8px; border: 1px solid #374151;">
                                 </a>
