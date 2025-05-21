@@ -53,7 +53,9 @@ A web platform to manage the purchase and reservation of sports supplements, wit
     
     Change your current directory to the route specified before and execute .\stripe listen --forward-to http://localhost:8000/api/stripe/webhook
 
-    This will forward Stripe events to your backend.
+    This will give you a secret token "whsec_5138..." that forwards Stripe events to your backend, you must change the key "STRIPE_WEBHOOK_SECRET" to that code.
+
+    Once done, execute php artisan cache:clear and then start the server again with php artisan serve --host=0.0.0.0  --port=8000
     
   4. Mailpit - Email Development Environment
 
