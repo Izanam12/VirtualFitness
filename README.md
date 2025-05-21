@@ -30,7 +30,7 @@ A web platform to manage the purchase and reservation of sports supplements, wit
     npm install
     npm run dev
     
-    This will start the frontend app at: http://localhost:3000
+    This will start the frontend app at: http://localhost:3000 and http://local_ip:3000
 
   2. Backend - proyecto-ws
 
@@ -38,15 +38,20 @@ A web platform to manage the purchase and reservation of sports supplements, wit
 
     cd proyecto-ws
     php artisan migrate
-    php artisan serve
 
-    The API will be available at: http://localhost:8000
+    Uncomment the following line in php.ini extension=gd by removing the ";"
+    
+    php artisan serve --host=0.0.0.0  --port=8000
+
+    The API will be available at: http://localhost:8000 and http://local_ip:8000
     
   3. Stripe - Webhook Initialization
 
-    You must have the Stripe CLI installed. Run the following command:
+    You must download the Stripe CLI fron this link: https://github.com/stripe/stripe-cli/releases/tag/v1.27.0
 
-    stripe listen --forward-to http://localhost:8000/api/stripe/webhook
+    Locate the file "stripe.exe" into a route like C:\stripe.exe
+    
+    Change your current directory to the route specified before and execute .\stripe listen --forward-to http://localhost:8000/api/stripe/webhook
 
     This will forward Stripe events to your backend.
     
@@ -54,6 +59,8 @@ A web platform to manage the purchase and reservation of sports supplements, wit
 
     Download the Mailpit executable from: https://github.com/axllent/mailpit/releases
 
+    Locate the file "mailpit.exe" into a route like C:\mailpit.exe
+    
     Run Mailpit from the console:
 
     .\mailpit.exe
