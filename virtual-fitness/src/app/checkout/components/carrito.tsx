@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Cookies from "js-cookie";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+const token = Cookies.get("token");
 
 interface CartItem {
   id: number;
@@ -32,7 +33,6 @@ export default function Carrito({
 }) {
   const handleQuantityChange = async (id: number, newQty: number) => {
     const validatedQty = Math.max(1, newQty);
-    const token = Cookies.get("token");
 
     try {
       const res = await fetch(`${API_URL}/cart/${id}`, {
@@ -59,7 +59,9 @@ export default function Carrito({
     try {
       const res = await fetch(`${API_URL}/cart/remove/${id}`, {
         method: "DELETE",
-        credentials: "include",
+         headers: { "Content-Type": "application/json", 
+           Authorization: `Bearer ${token}`
+        },
       });
 
       if (!res.ok) throw new Error("Error al eliminar el producto");

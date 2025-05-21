@@ -63,7 +63,7 @@ export default function VerifyEmailPage() {
       setMessage('Correo verificado con éxito 🎉');
       setStatus('success');
       setTimeout(() => {
-        router.push('/');
+        router.push('/checkout');
       }, 2000);
     } catch (err: any) {
       setStatus('error');
