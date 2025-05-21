@@ -17,6 +17,7 @@ use Stripe\Checkout\Session as StripeSession;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\VerifyCodeMail;
+use Illuminate\Validation\Rules\Enum;
 
 class OrderController extends Controller
 {
@@ -96,6 +97,20 @@ class OrderController extends Controller
 
         if (!$order) {
             return response()->json(['message' => 'Pedido no encontrado o no autorizado'], 403);
+        }
+
+        return response()->json([
+            'message' => 'Detalles del pedido',
+            'order' => $order
+        ], 200);
+    }
+
+    public function showAdmin($id)
+    {
+        $order = Order::with('items.product', 'user')->find($id);
+
+        if (!$order) {
+            return response()->json(['message' => 'Pedido no encontrado'], 404);
         }
 
         return response()->json([
@@ -208,7 +223,7 @@ class OrderController extends Controller
         $order = Order::create([
             'user_id' => $userId,
             'total' => $total,
-            'status' => OrderStatus::READY,
+            'status' => OrderStatus::PROCESSING,
             'payment_id' => $session->payment_intent,
 
         ]);
@@ -231,7 +246,7 @@ class OrderController extends Controller
         $pendingOrder->delete();
 
         $order->load(['user', 'items.product']);
-        
+
         try {
             $user = $order->user;
             Mail::to($user->email)->send(new OrderConfirmedMail($order));
@@ -242,4 +257,22 @@ class OrderController extends Controller
         return redirect('http://localhost:3000/success')
             ->withCookie(cookie('order_id', $order->id, 60));
     }
+
+    public function updateStatus(Request $request, $id)
+{
+    $request->validate([
+        'status' => [new Enum(OrderStatus::class)],
+    ]);
+
+    $order = Order::find($id);
+
+    if (!$order) {
+        return response()->json(['message' => 'Pedido no encontrado'], 404);
+    }
+
+    $order->status = $request->status;
+    $order->save();
+
+    return response()->json(['success' => true, 'message' => 'Estado actualizado']);
+}
 }

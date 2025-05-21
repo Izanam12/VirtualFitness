@@ -11,7 +11,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Enums\ProductCategory;
-
+use App\Enums\OrderStatus;
 
 /*
 |--------------------------------------------------------------------------
@@ -37,6 +37,8 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::delete('/products/delete/{id}',[ProductController::class, 'delete']);
 
     Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/admin/orders/{id}', [OrderController::class, 'showAdmin']);
+    Route::patch('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
 
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::post('/booking/{id}', [BookingController::class, 'update']);   
@@ -82,5 +84,11 @@ Route::post('/resend-code', [EmailVerificationController::class, 'resendCode']);
 Route::get('/product-categories', function () {
     return response()->json([
         'categories' => ProductCategory::values(),
+    ]);
+});
+
+Route::middleware('auth:sanctum')->get('/order-status', function () {
+    return response()->json([
+        'statuses' => OrderStatus::values(),
     ]);
 });
