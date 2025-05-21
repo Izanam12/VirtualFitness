@@ -17,7 +17,8 @@ use Stripe\Checkout\Session as StripeSession;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\VerifyCodeMail;
-use Illuminate\Validation\Rules\Enum;
+use App\Mail\OrderReadyMail;
+
 
 class OrderController extends Controller
 {
@@ -258,13 +259,13 @@ class OrderController extends Controller
             ->withCookie(cookie('order_id', $order->id, 60));
     }
 
-    public function updateStatus(Request $request, $id)
+   public function updateStatus(Request $request, $id)
 {
     $request->validate([
-        'status' => [new Enum(OrderStatus::class)],
+        'status' => [new \Illuminate\Validation\Rules\Enum(OrderStatus::class)],
     ]);
 
-    $order = Order::find($id);
+    $order = Order::with('user', 'items.product')->find($id);
 
     if (!$order) {
         return response()->json(['message' => 'Pedido no encontrado'], 404);
@@ -272,6 +273,14 @@ class OrderController extends Controller
 
     $order->status = $request->status;
     $order->save();
+
+    if ($request->status === OrderStatus::READY->value) {
+        try {
+            Mail::to($order->user->email)->send(new OrderReadyMail($order));
+        } catch (\Exception $e) {
+            Log::error("No se pudo enviar el correo de pedido listo: " . $e->getMessage());
+        }
+    }
 
     return response()->json(['success' => true, 'message' => 'Estado actualizado']);
 }
