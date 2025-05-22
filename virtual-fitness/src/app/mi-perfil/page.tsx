@@ -3,6 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import { User, Package, Calendar } from 'lucide-react';
+import toast, { Toaster } from 'react-hot-toast';
 
 interface User {
   id: number;
@@ -21,10 +24,10 @@ export default function EditProfilePage() {
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [message, setMessage] = useState('');
+  const [activeTab, setActiveTab] = useState<'perfil' | 'pedidos' | 'reservas'>('perfil');
+
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export default function EditProfilePage() {
     e.preventDefault();
 
     if (password && password !== passwordConfirmation) {
-      setMessage('Las contraseñas no coinciden');
+      toast.error('Las contraseñas no coinciden');
       return;
     }
 
@@ -86,9 +89,9 @@ export default function EditProfilePage() {
 
       const result = await res.json();
       if (!res.ok) throw new Error(result.message || 'Error al actualizar');
-      setMessage(result.message);
+      toast.success(result.message);
     } catch (err: any) {
-      setMessage(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -125,99 +128,110 @@ export default function EditProfilePage() {
   if (!user) return <p className="text-center mt-10 text-white">Cargando...</p>;
 
   return (
-    <div className="flex pt-[100px] items-center justify-center min-h-screen  px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-xl bg-[#121212] text-white p-10 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] space-y-6 border border-red-700"
-      >
-        <h2 className="text-3xl font-extrabold text-center text-white tracking-wide uppercase">
-          Editar Perfil
-        </h2>
-
-        {message && (
-          <p className="text-center text-green-400 font-medium animate-pulse">{message}</p>
-        )}
-
-        <div className="flex justify-center">
-          <div
-            onClick={triggerFileInput}
-            className="relative cursor-pointer group"
-          >
-            <img
-              src={preview || '/Imagenes/default.jpg'}
-              alt="Perfil"
-              className="h-32 w-32 rounded-full object-cover border-4 border-red-500 shadow-xl transition-transform duration-300 group-hover:scale-105"
-            />
-            <span className="absolute bottom-0 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-xs text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">
-              Cambiar imagen
-            </span>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleImageChange}
-            className="hidden"
-          />
+    <div className="flex pt-[100px] items-start justify-center min-h-screen px-4 bg-black">
+      <Toaster position="top-right" />
+      <div className="w-full max-w-4xl bg-[#121212] text-white p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] border border-red-700">
+        <div className="flex justify-around mb-6 border-b border-red-700">
+          {[{ label: 'Perfil', key: 'perfil', icon: <User className="w-5 h-5 mr-1" /> },
+            { label: 'Pedidos', key: 'pedidos', icon: <Package className="w-5 h-5 mr-1" /> },
+            { label: 'Reservas', key: 'reservas', icon: <Calendar className="w-5 h-5 mr-1" /> },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key as typeof activeTab)}
+              className={`py-2 px-4 text-lg font-semibold transition flex items-center ${
+                activeTab === tab.key ? 'border-b-4 border-red-500 text-white' : 'text-red-400'
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Campos de texto */}
-        {[
-          { label: 'Nombre', value: name, setValue: setName },
-          { label: 'Apellido', value: surname, setValue: setSurname },
-          { label: 'Email', value: email, setValue: setEmail },
-        ].map(({ label, value, setValue }) => (
-          <div className="space-y-1" key={label}>
-            <label className="text-sm text-red-400 font-semibold">{label}</label>
-            <input
-              type={label === 'Email' ? 'email' : 'text'}
-              value={value}
-              onChange={e => setValue(e.target.value)}
-              className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
-            />
-          </div>
-        ))}
+        <AnimatePresence mode="wait">
+          {activeTab === 'perfil' && (
+            <motion.div key="perfil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <h2 className="text-3xl font-extrabold text-center tracking-wide uppercase">Editar Perfil</h2>
+                <div className="flex justify-center">
+                  <div onClick={triggerFileInput} className="relative cursor-pointer group">
+                    <img
+                      src={preview || '/Imagenes/default.jpg'}
+                      alt="Perfil"
+                      className="h-32 w-32 rounded-full object-cover border-4 border-red-500 shadow-xl transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <span className="absolute bottom-0 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-xs text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">
+                      Cambiar imagen
+                    </span>
+                  </div>
+                  <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                </div>
 
-        <div className="space-y-1">
-          <label className="text-sm text-red-400 font-semibold">Nueva Contraseña</label>
-          <input
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="Deja en blanco si no la cambias"
-            className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
-          />
-        </div>
+                {[{ label: 'Nombre', value: name, setValue: setName },
+                  { label: 'Apellido', value: surname, setValue: setSurname },
+                  { label: 'Email', value: email, setValue: setEmail }].map(({ label, value, setValue }) => (
+                  <div className="space-y-1" key={label}>
+                    <label className="text-sm text-red-400 font-semibold">{label}</label>
+                    <input
+                      type={label === 'Email' ? 'email' : 'text'}
+                      value={value}
+                      onChange={e => setValue(e.target.value)}
+                      className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
+                    />
+                  </div>
+                ))}
 
-        {password && (
-          <div className="space-y-1">
-            <label className="text-sm text-red-400 font-semibold">Repetir Contraseña</label>
-            <input
-              type="password"
-              value={passwordConfirmation}
-              onChange={e => setPasswordConfirmation(e.target.value)}
-              className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
-            />
-          </div>
-        )}
+                <div className="space-y-1">
+                  <label className="text-sm text-red-400 font-semibold">Nueva Contraseña</label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Deja en blanco si no la cambias"
+                    className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
+                  />
+                </div>
 
-        <div className="flex flex-col gap-3 pt-2">
-          <button
-            type="submit"
-            className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-lg transition"
-          >
-            Guardar Cambios
-          </button>
+                {password && (
+                  <div className="space-y-1">
+                    <label className="text-sm text-red-400 font-semibold">Repetir Contraseña</label>
+                    <input
+                      type="password"
+                      value={passwordConfirmation}
+                      onChange={e => setPasswordConfirmation(e.target.value)}
+                      className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
+                    />
+                  </div>
+                )}
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full py-3 bg-white text-black hover:bg-gray-200 font-semibold rounded-lg shadow-md transition"
-          >
-            Cerrar Sesión
-          </button>
-        </div>
-      </form>
+                <div className="flex flex-col gap-3 pt-2">
+                  <button type="submit" className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg shadow-lg transition">
+                    Guardar Cambios
+                  </button>
+                  <button type="button" onClick={handleLogout} className="w-full py-3 bg-white text-black hover:bg-gray-200 font-semibold rounded-lg shadow-md transition">
+                    Cerrar Sesión
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          )}
+
+          {activeTab === 'pedidos' && (
+            <motion.div key="pedidos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
+              <h3 className="text-2xl font-bold mb-4">Tus Pedidos</h3>
+              <p>No tienes pedidos aún.</p>
+            </motion.div>
+          )}
+
+          {activeTab === 'reservas' && (
+            <motion.div key="reservas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
+              <h3 className="text-2xl font-bold mb-4">Tus Reservas</h3>
+              <p>No tienes reservas aún.</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

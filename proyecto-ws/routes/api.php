@@ -74,6 +74,22 @@ Route::middleware(['auth:sanctum', 'coach'])->group(function () {
     Route::get('/bookings/coach', [BookingController::class, 'getCoachBookings']);
     Route::post('/bookings/delegate/{id}', [BookingController::class, 'delegate']);
     Route::post('/bookings/addNote/{id}', [BookingController::class, 'addNote']);
+    Route::get('/users', [UsersController::class, 'index']);
+    Route::get('/users/role/{role}', [UsersController::class, 'indexByRole']);
+    Route::post('/users/new', [UsersController::class, 'create']);
+    Route::post('users/update/{id}', [UsersController::class, 'update']);
+    Route::delete('users/delete/{id}', [UsersController::class, 'delete']);
+
+    Route::post('/products/new', [ProductController::class, 'store']);
+    Route::put('/products/update/{id}',[ProductController::class, 'update']);
+    Route::delete('/products/delete/{id}',[ProductController::class, 'delete']);
+
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/admin/orders/{id}', [OrderController::class, 'showAdmin']);
+    Route::patch('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
+
+    Route::get('/bookings', [BookingController::class, 'index']);
+    Route::post('/booking/{id}', [BookingController::class, 'update']);  
 });
 
 
