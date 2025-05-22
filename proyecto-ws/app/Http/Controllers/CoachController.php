@@ -16,7 +16,16 @@ class CoachController extends Controller
      */
     public function index()
     {
-        //
+        $coaches = Coach::with('user')->get();
+
+        $coaches->map(function ($coach) {
+            if ($coach->user && $coach->user->image) {
+                $coach->user->image = asset('storage/' . $coach->user->image);
+            }
+            return $coach;
+        });
+
+        return response()->json($coaches);
     }
 
     /**

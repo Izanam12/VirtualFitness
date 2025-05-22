@@ -13,6 +13,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Enums\ProductCategory;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\AdminVerificationController;
+use App\Http\Controllers\CoachController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -48,6 +49,8 @@ Route::post("/login",[LoginController::class, 'login']);
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/product/{id}', [ProductController::class, 'findById']);
+
+Route::get('/coaches/full', [CoachController::class, 'index']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);
