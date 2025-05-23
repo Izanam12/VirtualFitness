@@ -51,6 +51,10 @@ Route::get('/products', [ProductController::class, 'index']);
 Route::get('/product/{id}', [ProductController::class, 'findById']);
 
 Route::get('/coaches/full', [CoachController::class, 'index']);
+Route::get('/coaches/{id}', [CoachController::class, 'show']);
+Route::get('/coaches/{id}/available-hours', [CoachController::class, 'availableHours']);
+
+
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);

@@ -1,87 +1,131 @@
-'use client'
-// src/app/reserva/[id]/page.tsx
-import { useParams } from "next/navigation";  // Usar 'next/navigation' en Next.js 13+
-import Image from "next/image";
+'use client';
 
-// Datos simulados de los entrenadores (en una aplicación real, estos datos pueden provenir de una API o base de datos)
-const entrenadores = [
-  {
-    id: "1",
-    name: "Manolo",
-    experience: "10 años de experiencia",
-    image: "/Imagenes/Entrenador1.avif",
-    price: "50€",
-    description: "Manolo es un entrenador personal con más de 10 años de experiencia ayudando a personas de todas las edades y niveles de fitness a alcanzar sus metas.",
-  },
-  {
-    id: "2",
-    name: "Laura",
-    experience: "5 años de experiencia",
-    image: "/Imagenes/AboutUs2.png",
-    price: "45€",
-    description: "Laura es especialista en entrenamiento funcional y nutrición deportiva. Ayuda a sus clientes a mejorar su resistencia y tonificación muscular.",
-  },
-  {
-    id: "3",
-    name: "Carlos",
-    experience: "8 años de experiencia",
-    image: "/Imagenes/AboutUs2.png",
-    price: "55€",
-    description: "Carlos es un entrenador personal apasionado por el entrenamiento de fuerza y el acondicionamiento físico.",
-  },
-];
+import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import Calendar from 'react-calendar';
+import 'react-calendar/dist/Calendar.css';
+import '../../globals.css';
 
 const Profesional = () => {
-  const { id } = useParams();  // Obtener el id de la URL usando useParams() en Next.js 13+
+  const { id } = useParams();
+  const [coach, setCoach] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [availableHours, setAvailableHours] = useState([]);
 
-  // Buscar el entrenador con el id correspondiente
-  const entrenador = entrenadores.find((ent) => ent.id === id);
+  useEffect(() => {
+    const fetchCoach = async () => {
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}`);
+        const data = await res.json();
+        setCoach(data);
+      } catch (error) {
+        console.error('Error al obtener la información del entrenador:', error);
+      }
+    };
 
-  // Si no se encuentra el entrenador, muestra un mensaje de error
-  if (!entrenador) {
-    return <div>Entrenador no encontrado</div>;
+    fetchCoach();
+  }, [id]);
+
+  const handleDateChange = async (date: Date) => {
+    setSelectedDate(date);
+    try {
+      const formattedDate = date.toLocaleDateString('en-CA');
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}/available-hours?date=${formattedDate}`);
+      const data = await res.json();
+      setAvailableHours(data.available_hours);
+    } catch (error) {
+      console.error('Error al obtener las horas disponibles:', error);
+    }
+  };
+
+  const isDayDisabled = ({ date }: { date: Date }) => {
+    if (!coach) return true;
+
+    const day = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    const iso = date.toLocaleDateString('en-CA');
+
+
+    const isHoliday = coach.holidays?.includes(iso);
+    const isWorkingDay = coach.work_days?.includes(day);
+    console.log(coach.work_days);
+    return !isWorkingDay || isHoliday;
+  };
+
+  if (!coach) {
+    return <div className="pt-[100px] text-center text-white">Cargando información del entrenador...</div>;
   }
 
   return (
     <div className="pt-[100px] flex flex-col sm:flex-row gap-6 justify-center items-center">
-      {/* Image Section */}
+      {/* Imagen del entrenador */}
       <div className="sm:w-[350px] w-[300px] h-[350px] relative">
         <Image
           className="rounded-lg shadow-xl hover:scale-105 transition-transform duration-500 object-cover w-full h-full"
-          src={entrenador.image}
-          alt={`${entrenador.name}, entrenador personal`}
+          src={coach.user?.image || '/Imagenes/default-coach.avif'}
+          alt={`${coach.user?.name}, entrenador personal`}
           height={350}
           width={350}
         />
       </div>
 
-      {/* Trainer Info Section */}
+      {/* Información del entrenador */}
       <div className="flex-1 max-w-2xl border border-gray-300 rounded-lg p-8 mx-4 sm:mx-0 mt-[-80px] sm:mt-0 bg-white shadow-lg">
         <div>
-          <p className="text-3xl font-semibold text-gray-800">{entrenador.name}</p>
+          <p className="text-3xl font-semibold text-gray-800">{`${coach.user?.name} ${coach.user?.surname}`}</p>
           <div className="flex items-center gap-2 text-sm text-gray-500 mt-2">
             <p>Entrenador Personal</p>
-            <button className="py-1 px-3 border text-xs rounded-full text-gray-700 hover:bg-gray-200">
-              {entrenador.experience}
-            </button>
+            <span className="py-1 px-3 border text-xs rounded-full text-gray-700 bg-gray-100">
+              {coach.experience} años de experiencia
+            </span>
           </div>
         </div>
 
         <div className="mt-4">
-          <p className="text-lg font-medium text-gray-800">Sobre {entrenador.name}</p>
-          <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-            {entrenador.description}
-          </p>
+          <p className="text-lg font-medium text-gray-800">Sobre {coach.user?.name}</p>
+          <p className="text-sm text-gray-600 mt-2 leading-relaxed">{coach.description}</p>
         </div>
 
         <p className="font-semibold text-xl text-gray-800 mt-6">
-          Precio por cita: <span className="text-red-500">{entrenador.price}</span>
+          Precio por cita: <span className="text-red-500">{coach.fee}€</span>
         </p>
 
         <div className="mt-6">
-          <button className="w-full sm:w-auto py-3 px-6 bg-red-500 text-white font-semibold rounded-lg hover:bg-red-700 transition duration-300">
-            Reservar cita
-          </button>
+          <p className="text-lg font-medium text-gray-800 mb-2">Selecciona una fecha para reservar:</p>
+          <Calendar
+            onChange={handleDateChange}
+            value={selectedDate}
+            minDate={new Date()}
+            tileDisabled={isDayDisabled}
+          />
+
+          {/* Horas disponibles directamente debajo */}
+          {selectedDate && (
+            <div className="mt-6">
+              <h2 className="text-lg font-semibold text-gray-800 mb-2">
+                Horas disponibles para {selectedDate.toLocaleDateString()}:
+              </h2>
+              <div className="grid grid-cols-2 gap-4">
+                {availableHours.length > 0 ? (
+                  availableHours.map((hour, index) => (
+                    <button
+                      key={index}
+                      className={`py-2 px-4 rounded ${
+                        hour.available
+                          ? 'bg-green-500 text-white'
+                          : 'bg-gray-300 text-gray-700 cursor-not-allowed'
+                      }`}
+                      disabled={!hour.available}
+                    >
+                      {hour.time}
+                    </button>
+                  ))
+                ) : (
+                  <p className="text-sm text-gray-500 col-span-2">No hay disponibilidad para este día.</p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

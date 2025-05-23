@@ -16,7 +16,7 @@ const ClientReserva = () => {
         console.log("Coaches completos recibidos:", coachesData);
 
         const processed = coachesData.map((coach: any) => ({
-          id: coach.id, // ✅ Usamos la ID del coach, no del usuario
+          id: coach.id,
           name: `${coach.user?.name}`,
           experience: coach.experience ? `${coach.experience} años de experiencia` : "Experiencia no disponible",
           image: coach.user?.image || "/Imagenes/default-coach.avif",
@@ -43,7 +43,8 @@ const ClientReserva = () => {
         {coaches.map((coach) => (
           <div
             key={coach.id}
-            className="bg-white shadow-lg rounded-lg p-4 text-center hover:shadow-xl transition-all duration-300 flex flex-col w-full sm:w-[300px] max-w-[350px]"
+           className="bg-white shadow-lg rounded-lg p-4 text-center hover:shadow-xl hover:scale-105 transition-all duration-300 flex flex-col w-full sm:w-[300px] max-w-[350px] transform"
+
           >
             {/* Imagen centrada y contenida */}
             <div className="w-full h-[250px] flex items-center justify-center mb-4">

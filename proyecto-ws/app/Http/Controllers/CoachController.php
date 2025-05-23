@@ -6,6 +6,8 @@ use App\Models\Coach;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCoachRequest;
 use App\Http\Requests\UpdateCoachRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class CoachController extends Controller
 {
@@ -28,69 +30,59 @@ class CoachController extends Controller
         return response()->json($coaches);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
+    public function show($id)
     {
-        //
+        $coach = Coach::with('user')->findOrFail($id);
+        $coach->user->image = $coach->user->image ? asset('storage/' . $coach->user->image) : null;
+        return response()->json($coach);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \App\Http\Requests\StoreCoachRequest  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(StoreCoachRequest $request)
-    {
-        //
+   public function availableHours($id, Request $request)
+{
+    $date = $request->query('date'); // YYYY-MM-DD
+
+    if (!$date) {
+        return response()->json(['error' => 'Fecha requerida'], 400);
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Models\Coach  $coach
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Coach $coach)
-    {
-        //
+    $coach = Coach::with('bookings')->findOrFail($id);
+    $carbonDate = Carbon::parse($date);
+    $dayOfWeek = strtolower($carbonDate->format('l')); // e.g. 'monday'
+
+    // Debug log
+    logger("Evaluando fecha: $date ($dayOfWeek)");
+    logger("Días laborales del coach: " . json_encode($coach->work_days));
+    logger("Festivos: " . json_encode($coach->holidays));
+
+    // Verifica que sea día laboral y no festivo
+    if (!in_array($dayOfWeek, $coach->work_days ?? [])) {
+        logger("El día $dayOfWeek no está en work_days");
+        return response()->json(['available_hours' => []]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Models\Coach  $coach
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(Coach $coach)
-    {
-        //
+    if (in_array($date, $coach->holidays ?? [])) {
+        logger("El día $date es un festivo");
+        return response()->json(['available_hours' => []]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \App\Http\Requests\UpdateCoachRequest  $request
-     * @param  \App\Models\Coach  $coach
-     * @return \Illuminate\Http\Response
-     */
-    public function update(UpdateCoachRequest $request, Coach $coach)
-    {
-        //
+    $workingHours = $coach->working_hours ?? ['start' => '09:00', 'end' => '17:00'];
+    $start = Carbon::createFromFormat('H:i', $workingHours['start']);
+    $end = Carbon::createFromFormat('H:i', $workingHours['end']);
+
+    $availableHours = [];
+
+    while ($start < $end) {
+        $time = Carbon::parse("$date " . $start->format('H:i'));
+
+        $availableHours[] = [
+            'time' => $time->format('H:i'),
+            'available' => $coach->isAvailableAt($time),
+        ];
+
+        $start->addMinutes(60); // o 30 si prefieres media hora
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Models\Coach  $coach
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Coach $coach)
-    {
-        //
-    }
+    return response()->json(['available_hours' => $availableHours]);
+}
+
 }
