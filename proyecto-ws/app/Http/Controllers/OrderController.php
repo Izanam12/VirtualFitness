@@ -24,9 +24,10 @@ class OrderController extends Controller
 {
     public function index()
     {
-        $orders = Order::all();
+        $orders = Order::with('user')->get();
         return response()->json($orders);
     }
+
 
     public function store()
     {
@@ -259,29 +260,29 @@ class OrderController extends Controller
             ->withCookie(cookie('order_id', $order->id, 60));
     }
 
-   public function updateStatus(Request $request, $id)
-{
-    $request->validate([
-        'status' => [new \Illuminate\Validation\Rules\Enum(OrderStatus::class)],
-    ]);
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => [new \Illuminate\Validation\Rules\Enum(OrderStatus::class)],
+        ]);
 
-    $order = Order::with('user', 'items.product')->find($id);
+        $order = Order::with('user', 'items.product')->find($id);
 
-    if (!$order) {
-        return response()->json(['message' => 'Pedido no encontrado'], 404);
-    }
-
-    $order->status = $request->status;
-    $order->save();
-
-    if ($request->status === OrderStatus::READY->value) {
-        try {
-            Mail::to($order->user->email)->send(new OrderReadyMail($order));
-        } catch (\Exception $e) {
-            Log::error("No se pudo enviar el correo de pedido listo: " . $e->getMessage());
+        if (!$order) {
+            return response()->json(['message' => 'Pedido no encontrado'], 404);
         }
-    }
 
-    return response()->json(['success' => true, 'message' => 'Estado actualizado']);
-}
+        $order->status = $request->status;
+        $order->save();
+
+        if ($request->status === OrderStatus::READY->value) {
+            try {
+                Mail::to($order->user->email)->send(new OrderReadyMail($order));
+            } catch (\Exception $e) {
+                Log::error("No se pudo enviar el correo de pedido listo: " . $e->getMessage());
+            }
+        }
+
+        return response()->json(['success' => true, 'message' => 'Estado actualizado']);
+    }
 }

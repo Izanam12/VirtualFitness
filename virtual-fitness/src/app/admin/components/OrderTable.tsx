@@ -98,7 +98,7 @@ export default function OrderTable() {
                 className="cursor-pointer hover:bg-red-500/30 transition duration-300"
               >
                 <TableCell className="text-white font-medium">#{order.id}</TableCell>
-                <TableCell className="text-white">#{order.user_id}</TableCell>
+                <TableCell className="text-white">{order.user.name} {order.user.surname}</TableCell>
                 <TableCell className="text-white font-semibold">
                   €{Number(order.total).toFixed(2)}
                 </TableCell>

@@ -221,12 +221,18 @@ export default function ProductTable({ showAllProducts = true }: { showAllProduc
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Image
-                      src={product.image || "/Imagenes/default-product.jpg"}
+                      className="rounded-lg border"
+                      src={
+                        product.image && product.image !== "null" && product.image !== ""
+                          ? `http://localhost:8000/storage/${product.image}`
+                          : "/Imagenes/default-product.jpg"
+                      }
+
                       width={80}
                       height={80}
                       alt={product.name}
-                      className="rounded-lg border"
                     />
+
                     <p className="font-medium text-white">{product.name}</p>
                   </div>
                 </TableCell>
@@ -234,9 +240,9 @@ export default function ProductTable({ showAllProducts = true }: { showAllProduc
                 <TableCell className="text-white font-semibold">${product.price}</TableCell>
                 <TableCell>
                   {product.stock > 0 ? (
-                    <span className="text-green-400 font-medium">In Stock</span>
+                    <span className="text-green-400 font-medium">En stock</span>
                   ) : (
-                    <span className="text-red-400 font-medium">Out of Stock</span>
+                    <span className="text-red-400 font-medium">Agotado</span>
                   )}
                 </TableCell>
                 <TableCell className="text-white font-semibold">
@@ -351,11 +357,10 @@ export default function ProductTable({ showAllProducts = true }: { showAllProduc
                 Guardar
               </button>
             </div>
-
-
           </div>
         </div>
       )}
+
       {productToDelete && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg">
@@ -381,7 +386,6 @@ export default function ProductTable({ showAllProducts = true }: { showAllProduc
           </div>
         </div>
       )}
-
     </div>
   );
 }
