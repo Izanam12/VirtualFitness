@@ -15,6 +15,15 @@ interface User {
   image: string | null;
 }
 
+interface Booking {
+  id: number;
+  start_time: string;
+  status: string;
+  notes: string | null;
+  coach_name: string | null;
+  isCancelable: boolean;
+}
+
 export default function EditProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState('');
@@ -25,6 +34,9 @@ export default function EditProfilePage() {
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'perfil' | 'pedidos' | 'reservas'>('perfil');
+
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loadingBookings, setLoadingBookings] = useState(false);
 
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -58,6 +70,59 @@ export default function EditProfilePage() {
 
     fetchUser();
   }, [router]);
+
+  const fetchBookings = async () => {
+    const token = Cookies.get('token');
+    if (!token) return;
+
+    setLoadingBookings(true);
+    try {
+      const res = await fetch(`${API_URL}/bookings/user`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+      });
+
+      if (!res.ok) throw new Error('Error al obtener reservas');
+
+      const data = await res.json();
+      setBookings(data);
+    } catch (error) {
+      toast.error('No se pudieron cargar las reservas');
+    } finally {
+      setLoadingBookings(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'reservas') {
+      fetchBookings();
+    }
+  }, [activeTab]);
+
+  const handleCancel = async (id: number) => {
+    const token = Cookies.get('token');
+    if (!token) return toast.error('No autorizado');
+
+    try {
+      const res = await fetch(`${API_URL}/bookings/cancel/${id}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al cancelar la reserva');
+
+      toast.success(data.message);
+      fetchBookings();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,15 +198,14 @@ export default function EditProfilePage() {
       <div className="w-full max-w-4xl bg-[#121212] text-white p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] border border-red-700">
         <div className="flex justify-around mb-6 border-b border-red-700">
           {[{ label: 'Perfil', key: 'perfil', icon: <User className="w-5 h-5 mr-1" /> },
-            { label: 'Pedidos', key: 'pedidos', icon: <Package className="w-5 h-5 mr-1" /> },
-            { label: 'Reservas', key: 'reservas', icon: <Calendar className="w-5 h-5 mr-1" /> },
+          { label: 'Pedidos', key: 'pedidos', icon: <Package className="w-5 h-5 mr-1" /> },
+          { label: 'Reservas', key: 'reservas', icon: <Calendar className="w-5 h-5 mr-1" /> },
           ].map(tab => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as typeof activeTab)}
-              className={`py-2 px-4 text-lg font-semibold transition flex items-center ${
-                activeTab === tab.key ? 'border-b-4 border-red-500 text-white' : 'text-red-400'
-              }`}
+              className={`py-2 px-4 text-lg font-semibold transition flex items-center ${activeTab === tab.key ? 'border-b-4 border-red-500 text-white' : 'text-red-400'
+                }`}
             >
               {tab.icon}
               {tab.label}
@@ -169,8 +233,8 @@ export default function EditProfilePage() {
                 </div>
 
                 {[{ label: 'Nombre', value: name, setValue: setName },
-                  { label: 'Apellido', value: surname, setValue: setSurname },
-                  { label: 'Email', value: email, setValue: setEmail }].map(({ label, value, setValue }) => (
+                { label: 'Apellido', value: surname, setValue: setSurname },
+                { label: 'Email', value: email, setValue: setEmail }].map(({ label, value, setValue }) => (
                   <div className="space-y-1" key={label}>
                     <label className="text-sm text-red-400 font-semibold">{label}</label>
                     <input
@@ -225,9 +289,78 @@ export default function EditProfilePage() {
           )}
 
           {activeTab === 'reservas' && (
-            <motion.div key="reservas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
-              <h3 className="text-2xl font-bold mb-4">Tus Reservas</h3>
-              <p>No tienes reservas aún.</p>
+            <motion.div
+              key="reservas"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="text-center"
+            >
+              <h3 className="text-3xl font-bold mb-6 tracking-wide uppercase text-red-500">Tus Reservas</h3>
+              {loadingBookings ? (
+                <p className="text-red-400 font-semibold">Cargando reservas...</p>
+              ) : bookings.length === 0 ? (
+                <p className="text-gray-400">No tienes reservas aún.</p>
+              ) : (
+                <ul className="max-w-xl mx-auto space-y-4">
+                  {bookings.map((booking) => (
+                    <li
+                      key={booking.id}
+                      className="bg-[#1f1f1f] border border-red-600 rounded-xl p-5 shadow-lg hover:shadow-red-700 transition-shadow flex flex-col gap-3"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-red-400 font-semibold uppercase tracking-wider">
+                          {new Date(booking.start_time).toLocaleDateString(undefined, {
+                            weekday: 'short',
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                            booking.status.toLowerCase() === 'completada'
+                              ? 'bg-green-600 text-green-100'
+                              : booking.status.toLowerCase() === 'cancelada'
+                              ? 'bg-gray-600 text-gray-300'
+                              : 'bg-red-600 text-red-100'
+                          }`}
+                        >
+                          {booking.status}
+                        </span>
+                      </div>
+
+                      <p className="text-lg font-semibold text-white mb-1">
+                        Coach: <span className="text-red-400">{booking.coach_name || 'No asignado'}</span>
+                      </p>
+                      <p className="text-gray-300 mb-1">
+                        <strong>Hora:</strong>{' '}
+                        {new Date(booking.start_time).toLocaleTimeString(undefined, {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                      <p className="text-gray-400 italic">{booking.notes ? `"${booking.notes}"` : 'Sin notas adicionales'}</p>
+
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => handleCancel(booking.id)}
+                          disabled={!booking.isCancelable}
+                          className={`px-4 py-2 rounded-md font-semibold text-sm transition
+                            ${
+                              !booking.isCancelable
+                                ? 'bg-gray-600 cursor-not-allowed text-gray-400'
+                                : 'bg-red-600 hover:bg-red-700 text-white cursor-pointer'
+                            }`}
+                        >
+                          Cancelar Reserva
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

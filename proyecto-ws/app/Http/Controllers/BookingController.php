@@ -28,10 +28,25 @@ class BookingController extends Controller
     public function getUserBookings()
     {
         $userId = auth()->id();
-        $bookings = Booking::where('user_id', $userId)->get();
+        $bookings = Booking::with('coach.user')
+            ->where('user_id', $userId)
+            ->get()
+            ->map(function ($booking) {
+                return [
+                    'id' => $booking->id,
+                    'start_time' => $booking->start_time->toDateTimeString(),
+                    'status' => $booking->status->value,
+                    'notes' => $booking->notes,
+                    'coach_name' => $booking->coach && $booking->coach->user
+                        ? $booking->coach->user->name . ' ' . $booking->coach->user->surname
+                        : null,
+                    'isCancelable' => $booking->isCancelable(),
+                ];
+            });
 
         return response()->json($bookings);
     }
+
 
     public function getCoachBookings()
     {
@@ -53,56 +68,64 @@ class BookingController extends Controller
      * @param  \App\Http\Requests\StoreBookingRequest  $request
      * @return \Illuminate\Http\Response
      */
-   public function store(Request $request)
-{
-    $data = $request->validate([
-        'coach_id'   => 'required|exists:coaches,id',
-        'start_time' => 'required|date|after:now',
-    ]);
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'coach_id'   => 'required|exists:coaches,id',
+            'start_time' => 'required|date|after:now',
+        ]);
 
-    $user = auth()->user();
-    $coach = Coach::findOrFail($data['coach_id']);
+        $user = auth()->user();
+        $coach = Coach::findOrFail($data['coach_id']);
 
-    $startTime = Carbon::parse($data['start_time'])->setTimezone(config('app.timezone'));
+        $startTime = Carbon::parse($data['start_time'])->setTimezone(config('app.timezone'));
 
-    logger('⏰ Reserva solicitada', [
-        'original' => $data['start_time'],
-        'interpretada' => $startTime->toDateTimeString(),
-        'timezone_servidor' => config('app.timezone'),
-    ]);
+        logger('⏰ Reserva solicitada', [
+            'original' => $data['start_time'],
+            'interpretada' => $startTime->toDateTimeString(),
+            'timezone_servidor' => config('app.timezone'),
+        ]);
 
-    if (!$coach->isAvailableAt($startTime)) {
-        return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
+        if (!$coach->isAvailableAt($startTime)) {
+            return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
+        }
+
+        $booking = Booking::create([
+            'user_id' => $user->id,
+            'coach_id' => $coach->id,
+            'start_time' => $startTime,
+            'status' => BookingStatus::Pendiente,
+        ]);
+
+        return response()->json($booking, 201);
     }
 
-    $booking = Booking::create([
-        'user_id' => $user->id,
-        'coach_id' => $coach->id,
-        'start_time' => $startTime,
-        'status' => BookingStatus::Pendiente,
-    ]);
 
-    return response()->json($booking, 201);
+  public function cancel($bookingId)
+{
+    $user = auth()->user();
+
+    $booking = Booking::find($bookingId);
+
+    if (!$booking) {
+        return response()->json(['error' => 'Reserva no encontrada.'], 404);
+    }
+
+    if ($booking->user_id !== $user->id) {
+        return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
+    }
+
+    if (!$booking->isCancelable()) {
+        return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
+    }
+
+    $booking->status = BookingStatus::Cancelada;
+    $booking->save();
+
+    return response()->json(['message' => 'Reserva cancelada con éxito.']);
 }
 
 
-    public function cancel(Booking $booking)
-    {
-        $user = auth()->user();
-
-        if ($booking->user_id !== $user->id) {
-            return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
-        }
-
-        if (!$booking->isCancelable()) {
-            return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
-        }
-
-        $booking->status =  BookingStatus::Cancelada;
-        $booking->save();
-
-        return response()->json(['message' => 'Reserva cancelada con éxito.']);
-    }
 
     public function delegate(Request $request, $id)
     {
