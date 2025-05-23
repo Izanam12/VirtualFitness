@@ -37,7 +37,7 @@ class CoachController extends Controller
         return response()->json($coach);
     }
 
-   public function availableHours($id, Request $request)
+  public function availableHours($id, Request $request)
 {
     $date = $request->query('date'); // YYYY-MM-DD
 
@@ -47,40 +47,31 @@ class CoachController extends Controller
 
     $coach = Coach::with('bookings')->findOrFail($id);
     $carbonDate = Carbon::parse($date);
-    $dayOfWeek = strtolower($carbonDate->format('l')); // e.g. 'monday'
-
-    // Debug log
-    logger("Evaluando fecha: $date ($dayOfWeek)");
-    logger("Días laborales del coach: " . json_encode($coach->work_days));
-    logger("Festivos: " . json_encode($coach->holidays));
-
-    // Verifica que sea día laboral y no festivo
-    if (!in_array($dayOfWeek, $coach->work_days ?? [])) {
-        logger("El día $dayOfWeek no está en work_days");
-        return response()->json(['available_hours' => []]);
-    }
-
-    if (in_array($date, $coach->holidays ?? [])) {
-        logger("El día $date es un festivo");
-        return response()->json(['available_hours' => []]);
-    }
+    $dayOfWeek = strtolower($carbonDate->format('l'));
 
     $workingHours = $coach->working_hours ?? ['start' => '09:00', 'end' => '17:00'];
     $start = Carbon::createFromFormat('H:i', $workingHours['start']);
     $end = Carbon::createFromFormat('H:i', $workingHours['end']);
 
-    $availableHours = [];
+$availableHours = [];
+$currentTime = now(config('app.timezone'));
 
-    while ($start < $end) {
-        $time = Carbon::parse("$date " . $start->format('H:i'));
-
-        $availableHours[] = [
-            'time' => $time->format('H:i'),
-            'available' => $coach->isAvailableAt($time),
-        ];
-
-        $start->addMinutes(60); // o 30 si prefieres media hora
+while ($start < $end) {
+    $time = Carbon::createFromFormat('Y-m-d H:i', "$date " . $start->format('H:i'), config('app.timezone'));
+    $blockEnd = $time->copy()->addMinutes(60);
+    if ($currentTime->gte($time)) {
+        $start->addMinutes(60);
+        continue;
     }
+
+    $availableHours[] = [
+        'time' => $time->format('H:i'),
+        'available' => $coach->isAvailableAt($time),
+    ];
+
+    $start->addMinutes(60);
+}
+
 
     return response()->json(['available_hours' => $availableHours]);
 }

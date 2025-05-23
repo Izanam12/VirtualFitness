@@ -48,7 +48,6 @@ const Profesional = () => {
 
     const isHoliday = coach.holidays?.includes(iso);
     const isWorkingDay = coach.work_days?.includes(day);
-    console.log(coach.work_days);
     return !isWorkingDay || isHoliday;
   };
 
