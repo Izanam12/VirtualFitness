@@ -87,8 +87,8 @@ export default function Carrito({
               <div className="relative w-24 h-24">
                 <Image
                   src={
-                    item.product.image && item.product.image !== "null"
-                      ? item.product.image
+                    item.image && item.image !== "null" && item.image !== ""
+                      ? `http://localhost:8000/storage/${item.image}`
                       : "/Imagenes/default-product.jpg"
                   }
                   alt={item.product.name}

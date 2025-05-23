@@ -70,10 +70,10 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <div className="relative w-full md:w-1/2 flex justify-center">
           <Image
             src={
-              product.image && product.image !== "null" && product.image !== ""
-                ? product.image
-                : "/Imagenes/default-product.jpg"
-            }
+                    product.image && product.image !== "null" && product.image !== ""
+                      ? `http://localhost:8000/storage/${product.image}`
+                      : "/Imagenes/default-product.jpg"
+                  }
             alt={product.name}
             width={500}
             height={500}
