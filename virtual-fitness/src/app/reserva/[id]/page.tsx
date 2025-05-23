@@ -1,19 +1,28 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
+import Cookies from 'js-cookie';
 import '../../globals.css';
 
 const Profesional = () => {
   const { id } = useParams();
+  const router = useRouter();
+
   const [coach, setCoach] = useState(null);
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [availableHours, setAvailableHours] = useState([]);
 
   useEffect(() => {
+    const token = Cookies.get('token');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
     const fetchCoach = async () => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}`);
@@ -25,13 +34,15 @@ const Profesional = () => {
     };
 
     fetchCoach();
-  }, [id]);
+  }, [id, router]);
 
   const handleDateChange = async (date: Date) => {
     setSelectedDate(date);
     try {
       const formattedDate = date.toLocaleDateString('en-CA');
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}/available-hours?date=${formattedDate}`);
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}/available-hours?date=${formattedDate}`
+      );
       const data = await res.json();
       setAvailableHours(data.available_hours);
     } catch (error) {
@@ -45,10 +56,47 @@ const Profesional = () => {
     const day = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
     const iso = date.toLocaleDateString('en-CA');
 
-
     const isHoliday = coach.holidays?.includes(iso);
     const isWorkingDay = coach.work_days?.includes(day);
     return !isWorkingDay || isHoliday;
+  };
+
+  const handleReservation = async (hour: string) => {
+    if (!selectedDate || !coach) return;
+
+    const datetime = new Date(selectedDate);
+    const [hours, minutes] = hour.split(':');
+    datetime.setHours(parseInt(hours));
+    datetime.setMinutes(parseInt(minutes));
+    datetime.setSeconds(0);
+
+    const payload = {
+      coach_id: coach.id,
+      start_time: datetime.toISOString(),
+    };
+
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/bookings/new`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${Cookies.get('token')}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        alert(`❌ Error: ${error.error || 'No se pudo reservar.'}`);
+        return;
+      }
+
+      alert('✅ ¡Reserva realizada con éxito!');
+      handleDateChange(selectedDate); // Recargar horas
+    } catch (error) {
+      console.error('Error al hacer la reserva:', error);
+      alert('❌ Error al hacer la reserva.');
+    }
   };
 
   if (!coach) {
@@ -57,7 +105,7 @@ const Profesional = () => {
 
   return (
     <div className="pt-[100px] flex flex-col sm:flex-row gap-6 justify-center items-center">
-      {/* Imagen del entrenador */}
+      {/* Imagen */}
       <div className="sm:w-[350px] w-[300px] h-[350px] relative">
         <Image
           className="rounded-lg shadow-xl hover:scale-105 transition-transform duration-500 object-cover w-full h-full"
@@ -68,10 +116,12 @@ const Profesional = () => {
         />
       </div>
 
-      {/* Información del entrenador */}
+      {/* Información */}
       <div className="flex-1 max-w-2xl border border-gray-300 rounded-lg p-8 mx-4 sm:mx-0 mt-[-80px] sm:mt-0 bg-white shadow-lg">
         <div>
-          <p className="text-3xl font-semibold text-gray-800">{`${coach.user?.name} ${coach.user?.surname}`}</p>
+          <p className="text-3xl font-semibold text-gray-800">
+            {`${coach.user?.name} ${coach.user?.surname}`}
+          </p>
           <div className="flex items-center gap-2 text-sm text-gray-500 mt-2">
             <p>Entrenador Personal</p>
             <span className="py-1 px-3 border text-xs rounded-full text-gray-700 bg-gray-100">
@@ -98,7 +148,6 @@ const Profesional = () => {
             tileDisabled={isDayDisabled}
           />
 
-          {/* Horas disponibles directamente debajo */}
           {selectedDate && (
             <div className="mt-6">
               <h2 className="text-lg font-semibold text-gray-800 mb-2">
@@ -109,11 +158,11 @@ const Profesional = () => {
                   availableHours.map((hour, index) => (
                     <button
                       key={index}
-                      className={`py-2 px-4 rounded ${
-                        hour.available
-                          ? 'bg-green-500 text-white'
+                      onClick={() => handleReservation(hour.time)}
+                      className={`py-2 px-4 rounded ${hour.available
+                          ? 'bg-green-500 text-white hover:bg-green-600'
                           : 'bg-gray-300 text-gray-700 cursor-not-allowed'
-                      }`}
+                        }`}
                       disabled={!hour.available}
                     >
                       {hour.time}
