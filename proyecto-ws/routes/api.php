@@ -13,6 +13,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Enums\ProductCategory;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\AdminVerificationController;
+use App\Http\Controllers\CoachController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -49,6 +50,12 @@ Route::post("/login",[LoginController::class, 'login']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/product/{id}', [ProductController::class, 'findById']);
 
+Route::get('/coaches/full', [CoachController::class, 'index']);
+Route::get('/coaches/{id}', [CoachController::class, 'show']);
+Route::get('/coaches/{id}/available-hours', [CoachController::class, 'availableHours']);
+
+
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);
     Route::get('/user', [UserController::class, 'index']);
@@ -74,11 +81,9 @@ Route::middleware(['auth:sanctum', 'coach'])->group(function () {
     Route::get('/bookings/coach', [BookingController::class, 'getCoachBookings']);
     Route::post('/bookings/delegate/{id}', [BookingController::class, 'delegate']);
     Route::post('/bookings/addNote/{id}', [BookingController::class, 'addNote']);
+
     Route::get('/users', [UsersController::class, 'index']);
     Route::get('/users/role/{role}', [UsersController::class, 'indexByRole']);
-    Route::post('/users/new', [UsersController::class, 'create']);
-    Route::post('users/update/{id}', [UsersController::class, 'update']);
-    Route::delete('users/delete/{id}', [UsersController::class, 'delete']);
 
     Route::post('/products/new', [ProductController::class, 'store']);
     Route::put('/products/update/{id}',[ProductController::class, 'update']);
@@ -89,7 +94,7 @@ Route::middleware(['auth:sanctum', 'coach'])->group(function () {
     Route::patch('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
 
     Route::get('/bookings', [BookingController::class, 'index']);
-    Route::post('/booking/{id}', [BookingController::class, 'update']);  
+    Route::post('/booking/{id}', [BookingController::class, 'update']);   
 });
 
 

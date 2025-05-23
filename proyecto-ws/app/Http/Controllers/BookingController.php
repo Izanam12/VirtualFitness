@@ -53,30 +53,38 @@ class BookingController extends Controller
      * @param  \App\Http\Requests\StoreBookingRequest  $request
      * @return \Illuminate\Http\Response
      */
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'coach_id'   => 'required|exists:coaches,id',
-            'start_time' => 'required|date|after:now',
-        ]);
+   public function store(Request $request)
+{
+    $data = $request->validate([
+        'coach_id'   => 'required|exists:coaches,id',
+        'start_time' => 'required|date|after:now',
+    ]);
 
-        $user = auth()->user();
-        $coach = Coach::findOrFail($data['coach_id']);
-        $startTime = Carbon::parse($data['start_time']);
+    $user = auth()->user();
+    $coach = Coach::findOrFail($data['coach_id']);
 
-        if (!$coach->isAvailableAt($startTime)) {
-            return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
-        }
+    $startTime = Carbon::parse($data['start_time'])->setTimezone(config('app.timezone'));
 
-        $booking = Booking::create([
-            'user_id' => $user->id,
-            'coach_id' => $coach->id,
-            'start_time' => $startTime,
-            'status' => BookingStatus::Pendiente,
-        ]);
+    logger('⏰ Reserva solicitada', [
+        'original' => $data['start_time'],
+        'interpretada' => $startTime->toDateTimeString(),
+        'timezone_servidor' => config('app.timezone'),
+    ]);
 
-        return response()->json($booking, 201);
+    if (!$coach->isAvailableAt($startTime)) {
+        return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
     }
+
+    $booking = Booking::create([
+        'user_id' => $user->id,
+        'coach_id' => $coach->id,
+        'start_time' => $startTime,
+        'status' => BookingStatus::Pendiente,
+    ]);
+
+    return response()->json($booking, 201);
+}
+
 
     public function cancel(Booking $booking)
     {

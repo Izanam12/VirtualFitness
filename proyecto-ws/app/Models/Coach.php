@@ -50,8 +50,10 @@ class Coach extends Model
             ->exists();
     }
 
-    public function isAvailableAt(Carbon $time): bool
+  public function isAvailableAt(Carbon $time): bool
 {
+    $now = now(config('app.timezone'));
+
     $day = strtolower($time->format('l'));
     $date = $time->format('Y-m-d');
     $hour = $time->format('H:i');
@@ -60,11 +62,17 @@ class Coach extends Model
     $startHour = $workingHours['start'] ?? '00:00';
     $endHour = $workingHours['end'] ?? '23:59';
 
+    if ($time->isToday() && $time->lt($now)) {
+        return false;
+    }
+
     return in_array($day, $this->work_days ?? [])
         && !in_array($date, $this->holidays ?? [])
         && !$this->hasBookingAt($time)
         && $hour >= $startHour
         && $hour < $endHour;
 }
+
+
 
 }

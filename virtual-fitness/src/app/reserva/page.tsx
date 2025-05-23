@@ -1,64 +1,78 @@
-// src/app/reserva/page.tsx
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-const entrenadores = [
-  {
-    id: "1",
-    name: "Manolo",
-    experience: "10 años de experiencia",
-    image: "/Imagenes/Entrenador1.avif",
-    price: "50€",
-    description: "Manolo es un entrenador personal con más de 10 años de experiencia ayudando a personas de todas las edades y niveles de fitness a alcanzar sus metas.",
-  },
-  {
-    id: "2",
-    name: "Laura",
-    experience: "5 años de experiencia",
-    image: "/Imagenes/Entrenador1.avif",
-    price: "45€",
-    description: "Laura es especialista en entrenamiento funcional y nutrición deportiva. Ayuda a sus clientes a mejorar su resistencia y tonificación muscular.",
-  },
-  {
-    id: "3",
-    name: "Carlos",
-    experience: "8 años de experiencia",
-    image: "/Imagenes/Entrenador1.avif",
-    price: "55€",
-    description: "Carlos es un entrenador personal apasionado por el entrenamiento de fuerza y el acondicionamiento físico.",
-  },
-];
+const ClientReserva = () => {
+  const [coaches, setCoaches] = useState<any[]>([]);
 
-const Reserva = () => {
+  useEffect(() => {
+    const fetchCoaches = async () => {
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/coaches/full`);
+        const coachesData = await res.json();
+
+        console.log("Coaches completos recibidos:", coachesData);
+
+        const processed = coachesData.map((coach: any) => ({
+          id: coach.id,
+          name: `${coach.user?.name}`,
+          experience: coach.experience ? `${coach.experience} años de experiencia` : "Experiencia no disponible",
+          image: coach.user?.image || "/Imagenes/default-coach.avif",
+          price: coach.fee ? `${coach.fee}€` : "Precio no disponible",
+          description: coach.description || "Descripción no disponible",
+        }));
+
+        setCoaches(processed);
+      } catch (error) {
+        console.error("Error al obtener entrenadores:", error);
+      }
+    };
+
+    fetchCoaches();
+  }, []);
+
+  if (coaches.length === 0) {
+    return <p className="text-white text-center pt-[120px]">Cargando entrenadores...</p>;
+  }
+
   return (
-    <div className="pt-[100px] px-4 sm:px-8">
-      <h1 className="text-3xl font-bold text-center text-white mb-8">Lista de Entrenadores</h1>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {entrenadores.map((entrenador) => (
+    <div className="pt-[120px] px-4 sm:px-8">
+      <div className="flex flex-wrap justify-center gap-8">
+        {coaches.map((coach) => (
           <div
-            key={entrenador.id}
-            className="bg-white shadow-lg rounded-lg p-4 text-center hover:shadow-xl transition-all duration-300 flex flex-col justify-between h-[500px]"
+            key={coach.id}
+           className="bg-white shadow-lg rounded-lg p-4 text-center hover:shadow-xl hover:scale-105 transition-all duration-300 flex flex-col w-full sm:w-[300px] max-w-[350px] transform"
+
           >
-            <div className="w-full h-[200px] overflow-hidden mb-4">
+            {/* Imagen centrada y contenida */}
+            <div className="w-full h-[250px] flex items-center justify-center mb-4">
               <Image
-                className="object-cover w-full h-full rounded-lg"
-                src={entrenador.image}
-                alt={entrenador.name}
-                height={200}
-                width={200}
+                className="object-contain h-full w-auto rounded-lg"
+                src={coach.image}
+                alt={coach.name}
+                height={250}
+                width={250}
               />
             </div>
-            <h3 className="text-xl font-semibold text-gray-800">{entrenador.name}</h3>
-            <p className="text-sm text-gray-500 mt-2">{entrenador.experience}</p>
-            <p className="text-sm text-gray-600 mt-2">{entrenador.description}</p>
-            <p className="font-medium text-xl text-red-500 mt-4">{entrenador.price}</p>
 
-            <Link href={`/reserva/${entrenador.id}`}>
-              <div className="mt-6 inline-block px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-700 transition-all duration-300">
-                Reservar con {entrenador.name}
-              </div>
-            </Link>
+            {/* Contenido */}
+            <div className="flex-grow flex flex-col">
+              <h3 className="text-xl font-semibold text-gray-800">{coach.name}</h3>
+              <p className="text-sm text-gray-500 mt-2">{coach.experience}</p>
+              <p className="text-sm text-gray-600 mt-2">{coach.description}</p>
+              <p className="font-medium text-xl text-red-500 mt-4">{coach.price}</p>
+            </div>
+
+            {/* Botón */}
+            <div className="mt-6">
+              <Link href={`/reserva/${coach.id}`}>
+                <div className="inline-block px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-700 transition-all duration-300">
+                  Reservar con {coach.name}
+                </div>
+              </Link>
+            </div>
           </div>
         ))}
       </div>
@@ -66,4 +80,4 @@ const Reserva = () => {
   );
 };
 
-export default Reserva;
+export default ClientReserva;

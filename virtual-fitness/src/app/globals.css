@@ -9,3 +9,30 @@
     @apply bg-black text-white;
   }
 }
+
+.react-calendar {
+  @apply bg-white p-4 rounded-lg shadow-md w-full max-w-md text-sm;
+}
+
+.react-calendar__tile {
+  @apply py-2 px-3 rounded-lg transition-colors duration-200;
+   @apply text-black;
+}
+
+.react-calendar__tile--active {
+  @apply bg-red-500 text-white;
+   @apply text-white bg-red-500;  
+}
+
+.react-calendar__tile--now {
+  @apply bg-gray-200 text-black font-semibold;
+   @apply text-black bg-gray-200 font-semibold;
+}
+
+.react-calendar__tile--hover:hover {
+  @apply bg-red-100;
+}
+
+.react-calendar__navigation button {
+  @apply text-gray-800 font-semibold py-2 px-2 hover:bg-gray-100 rounded;
+}

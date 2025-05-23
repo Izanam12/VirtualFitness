@@ -52,12 +52,8 @@ export default function LoginPage() {
         secure: true,
         sameSite: 'lax',
       });
-
-      if (data.user.role.toLowerCase() === 'admin') {
-        router.push('/admin');
-      } else {
-        router.push('/');
-      }
+      router.push('/');
+      
 
     } catch (err: any) {
       setError(err.message);
