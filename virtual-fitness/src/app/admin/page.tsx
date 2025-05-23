@@ -39,7 +39,7 @@ export default function AdminDashboard() {
 
         const user = await res.json();
 
-        if (user.role !== "admin") {
+        if (user.role !== "admin" && user.role !== "coach") {
           router.push("/");
         } else {
           setIsAuthorized(true);
