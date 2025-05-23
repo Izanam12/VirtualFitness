@@ -30,7 +30,7 @@ export default function Header() {
           return res.json();
         })
         .then((data) => {
-          setUserRole(data.role); // Asegúrate de que el backend retorne el campo 'role'
+          setUserRole(data.role);
         })
         .catch((err) => {
           console.error("Error fetching user:", err);
@@ -64,7 +64,7 @@ export default function Header() {
         <div className="hidden lg:flex space-x-4 items-center">
           {isAdminOrCoach && (
             <Link href={"/admin"} title="Admin Dashboard">
-              <ShieldCheck className="w-6 h-6 cursor-pointer hover:text-green-500" />
+              <ShieldCheck className="w-6 h-6 cursor-pointer hover:text-red-500" />
             </Link>
           )}
           <Link href={"/checkout"}>
