@@ -1,8 +1,7 @@
-"use client";
+'use client';
 
 import Image from "next/image";
 import { Minus, Plus, X } from "lucide-react";
-
 import { toast } from "sonner";
 import Cookies from "js-cookie";
 
@@ -37,8 +36,9 @@ export default function Carrito({
     try {
       const res = await fetch(`${API_URL}/cart/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", 
-           Authorization: `Bearer ${token}`
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ qty: validatedQty }),
       });
@@ -59,8 +59,9 @@ export default function Carrito({
     try {
       const res = await fetch(`${API_URL}/cart/remove/${id}`, {
         method: "DELETE",
-         headers: { "Content-Type": "application/json", 
-           Authorization: `Bearer ${token}`
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -81,13 +82,16 @@ export default function Carrito({
         return (
           <div
             key={item.id}
-            className="flex items-center justify-between bg-black border border-red-500 p-10 rounded-lg shadow-md w-full"
+            className="flex flex-col sm:flex-row items-center justify-between bg-black border border-red-500 p-6 sm:p-8 rounded-lg shadow-md w-full"
           >
-            <div className="flex items-center gap-4 w-3/4">
-              <div className="relative w-24 h-24">
+            {/* Producto y cantidad */}
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-3/4">
+              <div className="relative w-24 h-24 shrink-0">
                 <Image
                   src={
-                    item.product.image && item.product.image !== "null" && item.product.image !== ""
+                    item.product.image &&
+                    item.product.image !== "null" &&
+                    item.product.image !== ""
                       ? `http://localhost:8000/storage/${item.product.image}`
                       : "/Imagenes/default-product.jpg"
                   }
@@ -97,11 +101,11 @@ export default function Carrito({
                   className="rounded-lg"
                 />
               </div>
-              <div>
+              <div className="text-center sm:text-left">
                 <h2 className="text-lg font-semibold text-white">
                   {item.product.name}
                 </h2>
-                <div className="flex items-center mt-2">
+                <div className="flex justify-center sm:justify-start items-center mt-2 gap-2">
                   <button
                     className="p-2 bg-red-500 rounded-md"
                     onClick={() => handleQuantityChange(item.id, item.qty - 1)}
@@ -128,9 +132,11 @@ export default function Carrito({
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-4 w-1/4 justify-end">
+
+            {/* Precio y eliminar */}
+            <div className="flex flex-col sm:flex-row justify-center sm:justify-end items-center gap-4 mt-4 sm:mt-0 w-full sm:w-1/4 text-center sm:text-right">
               <span className="text-xl font-bold text-white">
-                 {total.toFixed(2)}€
+                {total.toFixed(2)}€
               </span>
               <button
                 className="text-gray-400 hover:text-red-500"

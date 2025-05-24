@@ -12,9 +12,9 @@ const Profesional = () => {
   const { id } = useParams();
   const router = useRouter();
 
-  const [coach, setCoach] = useState(null);
+  const [coach, setCoach] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [availableHours, setAvailableHours] = useState([]);
+  const [availableHours, setAvailableHours] = useState<any[]>([]);
 
   useEffect(() => {
     const token = Cookies.get('token');
@@ -40,9 +40,7 @@ const Profesional = () => {
     setSelectedDate(date);
     try {
       const formattedDate = date.toLocaleDateString('en-CA');
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}/available-hours?date=${formattedDate}`
-      );
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/coaches/${id}/available-hours?date=${formattedDate}`);
       const data = await res.json();
       setAvailableHours(data.available_hours);
     } catch (error) {
@@ -52,10 +50,8 @@ const Profesional = () => {
 
   const isDayDisabled = ({ date }: { date: Date }) => {
     if (!coach) return true;
-
     const day = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
     const iso = date.toLocaleDateString('en-CA');
-
     const isHoliday = coach.holidays?.includes(iso);
     const isWorkingDay = coach.work_days?.includes(day);
     return !isWorkingDay || isHoliday;
@@ -104,9 +100,9 @@ const Profesional = () => {
   }
 
   return (
-    <div className="pt-[100px] flex flex-col sm:flex-row gap-6 justify-center items-center">
+    <div className="pt-[100px] px-4 sm:px-6 md:px-10 flex flex-col sm:flex-row gap-6 justify-center items-start">
       {/* Imagen */}
-      <div className="sm:w-[350px] w-[300px] h-[350px] relative">
+      <div className="sm:w-[350px] w-full h-[350px] relative">
         <Image
           className="rounded-lg shadow-xl hover:scale-105 transition-transform duration-500 object-cover w-full h-full"
           src={coach.user?.image || '/Imagenes/default-coach.avif'}
@@ -117,12 +113,12 @@ const Profesional = () => {
       </div>
 
       {/* Información */}
-      <div className="flex-1 max-w-2xl border border-gray-300 rounded-lg p-8 mx-4 sm:mx-0 mt-[-80px] sm:mt-0 bg-white shadow-lg">
+      <div className="flex-1 w-full max-w-2xl border border-gray-300 rounded-lg p-6 sm:p-8 mt-4 sm:mt-0 bg-white shadow-lg">
         <div>
-          <p className="text-3xl font-semibold text-gray-800">
+          <p className="text-2xl sm:text-3xl font-semibold text-gray-800">
             {`${coach.user?.name} ${coach.user?.surname}`}
           </p>
-          <div className="flex items-center gap-2 text-sm text-gray-500 mt-2">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500 mt-2">
             <p>Entrenador Personal</p>
             <span className="py-1 px-3 border text-xs rounded-full text-gray-700 bg-gray-100">
               {coach.experience} años de experiencia
@@ -146,6 +142,7 @@ const Profesional = () => {
             value={selectedDate}
             minDate={new Date()}
             tileDisabled={isDayDisabled}
+            className="w-full max-w-full"
           />
 
           {selectedDate && (
@@ -153,23 +150,24 @@ const Profesional = () => {
               <h2 className="text-lg font-semibold text-gray-800 mb-2">
                 Horas disponibles para {selectedDate.toLocaleDateString()}:
               </h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {availableHours.length > 0 ? (
                   availableHours.map((hour, index) => (
                     <button
                       key={index}
                       onClick={() => handleReservation(hour.time)}
-                      className={`py-2 px-4 rounded ${hour.available
+                      className={`py-2 px-4 rounded text-sm font-medium transition ${
+                        hour.available
                           ? 'bg-green-500 text-white hover:bg-green-600'
                           : 'bg-gray-300 text-gray-700 cursor-not-allowed'
-                        }`}
+                      }`}
                       disabled={!hour.available}
                     >
                       {hour.time}
                     </button>
                   ))
                 ) : (
-                  <p className="text-sm text-gray-500 col-span-2">No hay disponibilidad para este día.</p>
+                  <p className="text-sm text-gray-500 col-span-full">No hay disponibilidad para este día.</p>
                 )}
               </div>
             </div>
