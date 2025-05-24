@@ -23,7 +23,12 @@ interface Booking {
   coach_name: string | null;
   isCancelable: boolean;
 }
-
+interface Order {
+  id: number;
+  total: string;
+  status: string;
+  payment_status: string;
+}
 export default function EditProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState('');
@@ -41,6 +46,9 @@ export default function EditProfilePage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
+const [orders, setOrders] = useState<Order[]>([]);
+const [loadingOrders, setLoadingOrders] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -95,11 +103,39 @@ export default function EditProfilePage() {
     }
   };
 
+  const fetchOrders = async () => {
+  const token = Cookies.get('token');
+  if (!token) return toast.error('No autorizado');
+
+  try {
+    setLoadingOrders(true);
+    const res = await fetch(`${API_URL}/orders/user`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error al obtener pedidos');
+    setOrders(data);
+  } catch (error: any) {
+    toast.error(error.message);
+  } finally {
+    setLoadingOrders(false);
+  }
+};
+
+
   useEffect(() => {
-    if (activeTab === 'reservas') {
-      fetchBookings();
-    }
-  }, [activeTab]);
+  if (activeTab === 'reservas') {
+    fetchBookings();
+  } else if (activeTab === 'pedidos') {
+    fetchOrders();
+  }
+}, [activeTab]);
+
+
 
   const handleCancel = async (id: number) => {
     const token = Cookies.get('token');
@@ -280,13 +316,38 @@ export default function EditProfilePage() {
               </form>
             </motion.div>
           )}
+{activeTab === 'pedidos' && (
+  <motion.div key="pedidos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
+    <h3 className="text-2xl font-bold mb-4 text-red-500">Tus Pedidos</h3>
+    {loadingOrders ? (
+      <p className="text-red-400 font-semibold">Cargando pedidos...</p>
+    ) : orders.length === 0 ? (
+      <p className="text-gray-400">No tienes pedidos aún.</p>
+    ) : (
+      <ul className="max-w-xl mx-auto space-y-4">
+        {orders.map((order) => (
+          <li key={order.id} className="bg-[#1f1f1f] border border-red-600 rounded-xl p-5 shadow-lg flex flex-col gap-2">
+            <div className="flex justify-between">
+              <span className="text-sm text-red-400 font-semibold uppercase">
+                Pedido #{order.id}
+              </span>
+              <span className="text-xs font-bold uppercase bg-red-700 text-white px-3 py-1 rounded-full">
+                {order.status}
+              </span>
+            </div>
+            <p className="text-gray-300">
+              <strong>Total:</strong> ${order.total}
+            </p>
+            <p className="text-gray-400 italic">
+              <strong>Pago:</strong> {order.payment_status}
+            </p>
+          </li>
+        ))}
+      </ul>
+    )}
+  </motion.div>
+)}
 
-          {activeTab === 'pedidos' && (
-            <motion.div key="pedidos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
-              <h3 className="text-2xl font-bold mb-4">Tus Pedidos</h3>
-              <p>No tienes pedidos aún.</p>
-            </motion.div>
-          )}
 
           {activeTab === 'reservas' && (
             <motion.div

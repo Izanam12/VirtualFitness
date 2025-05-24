@@ -67,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/order/create', [OrderController::class, 'store']);
     Route::get('/order/get/{id}', [OrderController::class, 'show']);
+    Route::get('/orders/user', [OrderController::class, 'indexByUser']);
 
     Route::get('/bookings/user', [BookingController::class, 'getUserBookings']);
     Route::post('/bookings/new', [BookingController::class, 'store']);

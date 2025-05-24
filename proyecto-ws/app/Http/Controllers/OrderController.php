@@ -233,6 +233,7 @@ class OrderController extends Controller
             'user_id' => $userId,
             'total' => $total,
             'status' => OrderStatus::PROCESSING,
+            'payment_status' => 'paid',
             'payment_id' => $session->payment_intent,
 
         ]);
