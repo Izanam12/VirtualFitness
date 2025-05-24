@@ -18,15 +18,17 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\VerifyCodeMail;
 use App\Mail\OrderReadyMail;
+use App\Mail\LowStockAlert;
+use App\Models\User;
 
 
 class OrderController extends Controller
 {
     public function index()
-{
-    $orders = Order::with('user')->orderBy('created_at', 'desc')->get();
-    return response()->json($orders);
-}
+    {
+        $orders = Order::with('user')->orderBy('created_at', 'desc')->get();
+        return response()->json($orders);
+    }
 
 
     public function indexByUser()
@@ -91,7 +93,19 @@ class OrderController extends Controller
 
         foreach ($cartItems as $cartItem) {
             $product = Product::find($cartItem->product_id);
+
+            if (!$product) continue;
+
             $product->decrement('stock', $cartItem->qty);
+            $product->refresh();
+
+            if ($product->stock < 5) {
+                $adminsAndCoaches = User::whereIn('role', ['admin', 'coach'])->get();
+
+                foreach ($adminsAndCoaches as $user) {
+                    Mail::to($user->email)->send(new LowStockAlert($product));
+                }
+            }
         }
 
         ShoppingCart::where('user_id', $userId)->delete();
@@ -254,6 +268,14 @@ class OrderController extends Controller
                 'price' => $product->price,
             ]);
             $product->decrement('stock', $item['quantity']);
+            $product->refresh();
+            if ($product->stock < 5) {
+                $adminsAndCoaches = User::whereIn('role', ['admin', 'coach'])->get();
+
+                foreach ($adminsAndCoaches as $user) {
+                    Mail::to($user->email)->send(new LowStockAlert($product));
+                }
+            }
         }
 
         ShoppingCart::where('user_id', $userId)->delete();
