@@ -23,10 +23,10 @@ class BookingController extends Controller
      */
     public function index()
     {
-        $bookings = Booking::all();
-
+        $bookings = Booking::with(['user', 'coach.user'])->get();
         return response()->json($bookings);
     }
+
 
     public function getUserBookings()
     {
@@ -182,11 +182,6 @@ class BookingController extends Controller
         if ($booking->coach_id !== $userCoach->id) {
             return response()->json(['error' => 'No estás asignado a esta reserva.'], 403);
         }
-
-        if ($booking->status !== BookingStatus::Completada) {
-            return response()->json(['error' => 'Solo puedes añadir notas a reservas completadas.'], 422);
-        }
-
         $booking->notes = $request->input('note');
         $booking->save();
 
@@ -214,4 +209,30 @@ class BookingController extends Controller
 
         return response()->json(['message' => 'Reserva actualizada con éxito.', 'booking' => $booking]);
     }
+
+    public function show($id)
+    {
+        $booking = Booking::with(['user', 'coach.user'])->find($id);
+
+        if (!$booking) {
+            return response()->json(['error' => 'Reserva no encontrada'], 404);
+        }
+
+        return response()->json($booking);
+    }
+
+    public function updateStatus(Request $request, $id)
+{
+    $request->validate([
+        'status' => ['required', 'in:pendiente,completada,cancelada'],
+    ]);
+
+    $booking = Booking::findOrFail($id);
+
+    $booking->status = BookingStatus::from($request->status);
+    $booking->save();
+
+    return response()->json(['message' => 'Estado actualizado con éxito.']);
+}
+
 }

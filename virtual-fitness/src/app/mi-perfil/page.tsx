@@ -29,7 +29,6 @@ interface Order {
   status: string;
   payment_status: string;
 }
-
 export default function EditProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState('');
@@ -48,8 +47,8 @@ export default function EditProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+const [orders, setOrders] = useState<Order[]>([]);
+const [loadingOrders, setLoadingOrders] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -86,7 +85,7 @@ export default function EditProfilePage() {
 
     setLoadingBookings(true);
     try {
-      const res = await fetch(`${API_URL}/bookings/user`, {
+      const res = await fetch(`${API_URL}/userBookings`, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
@@ -105,35 +104,38 @@ export default function EditProfilePage() {
   };
 
   const fetchOrders = async () => {
-    const token = Cookies.get('token');
-    if (!token) return toast.error('No autorizado');
+  const token = Cookies.get('token');
+  if (!token) return toast.error('No autorizado');
 
-    try {
-      setLoadingOrders(true);
-      const res = await fetch(`${API_URL}/orders/user`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-        },
-      });
+  try {
+    setLoadingOrders(true);
+    const res = await fetch(`${API_URL}/orders/user`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al obtener pedidos');
-      setOrders(data);
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setLoadingOrders(false);
-    }
-  };
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error al obtener pedidos');
+    setOrders(data);
+  } catch (error: any) {
+    toast.error(error.message);
+  } finally {
+    setLoadingOrders(false);
+  }
+};
+
 
   useEffect(() => {
-    if (activeTab === 'reservas') {
-      fetchBookings();
-    } else if (activeTab === 'pedidos') {
-      fetchOrders();
-    }
-  }, [activeTab]);
+  if (activeTab === 'reservas') {
+    fetchBookings();
+  } else if (activeTab === 'pedidos') {
+    fetchOrders();
+  }
+}, [activeTab]);
+
+
 
   const handleCancel = async (id: number) => {
     const token = Cookies.get('token');
@@ -227,10 +229,10 @@ export default function EditProfilePage() {
   if (!user) return <p className="text-center mt-10 text-white">Cargando...</p>;
 
   return (
-    <div className="flex flex-col pt-[100px] items-center justify-center min-h-screen px-4 sm:px-6 md:px-8 bg-black">
+    <div className="flex pt-[100px] items-start justify-center min-h-screen px-4 bg-black">
       <Toaster position="top-right" />
-      <div className="w-full max-w-4xl bg-[#121212] text-white p-4 sm:p-6 md:p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] border border-red-700">
-        <div className="flex flex-col sm:flex-row justify-around mb-6 border-b border-red-700 text-center gap-4">
+      <div className="w-full max-w-4xl bg-[#121212] text-white p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] border border-red-700">
+        <div className="flex justify-around mb-6 border-b border-red-700">
           {[{ label: 'Perfil', key: 'perfil', icon: <User className="w-5 h-5 mr-1" /> },
           { label: 'Pedidos', key: 'pedidos', icon: <Package className="w-5 h-5 mr-1" /> },
           { label: 'Reservas', key: 'reservas', icon: <Calendar className="w-5 h-5 mr-1" /> },
@@ -238,7 +240,8 @@ export default function EditProfilePage() {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as typeof activeTab)}
-              className={`py-2 px-4 text-lg font-semibold transition flex items-center justify-center ${activeTab === tab.key ? 'border-b-4 border-red-500 text-white' : 'text-red-400'}`}
+              className={`py-2 px-4 text-lg font-semibold transition flex items-center ${activeTab === tab.key ? 'border-b-4 border-red-500 text-white' : 'text-red-400'
+                }`}
             >
               {tab.icon}
               {tab.label}

@@ -10,6 +10,7 @@ import WorkersClientsCards from "./components/WorkersClientsCards";
 import WorkersTable from "./components/WorkersTable";
 import ClientsTable from "./components/ClientsTable";
 import OrderTable from "./components/OrderTable";
+import BookingsTable from "./components/BookingsTable";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -74,6 +75,7 @@ export default function AdminDashboard() {
 
         {activeTab === "products" && <ProductTable showAllProducts={true} />}
         {activeTab === "workers" && <WorkersTable />}
+        {activeTab === "bookings" && <BookingsTable />}
         {activeTab === "clients" && <ClientsTable />}
         {activeTab === "orders" && <OrderTable />}
       </div>
