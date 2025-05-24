@@ -319,13 +319,12 @@ export default function EditProfilePage() {
                           })}
                         </span>
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                            booking.status.toLowerCase() === 'completada'
+                          className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${booking.status.toLowerCase() === 'completada'
                               ? 'bg-green-600 text-green-100'
                               : booking.status.toLowerCase() === 'cancelada'
-                              ? 'bg-gray-600 text-gray-300'
-                              : 'bg-red-600 text-red-100'
-                          }`}
+                                ? 'bg-gray-600 text-gray-300'
+                                : 'bg-red-600 text-red-100'
+                            }`}
                         >
                           {booking.status}
                         </span>
@@ -343,20 +342,20 @@ export default function EditProfilePage() {
                       </p>
                       <p className="text-gray-400 italic">{booking.notes ? `"${booking.notes}"` : 'Sin notas adicionales'}</p>
 
-                      <div className="flex justify-end">
-                        <button
-                          onClick={() => handleCancel(booking.id)}
-                          disabled={!booking.isCancelable}
-                          className={`px-4 py-2 rounded-md font-semibold text-sm transition
-                            ${
-                              !booking.isCancelable
+                      {booking.status.toLowerCase() === 'pendiente' && (
+                        <div className="flex justify-end">
+                          <button
+                            onClick={() => handleCancel(booking.id)}
+                            disabled={!booking.isCancelable}
+                            className={`px-4 py-2 rounded-md font-semibold text-sm transition
+        ${!booking.isCancelable
                                 ? 'bg-gray-600 cursor-not-allowed text-gray-400'
                                 : 'bg-red-600 hover:bg-red-700 text-white cursor-pointer'
-                            }`}
-                        >
-                          Cancelar Reserva
-                        </button>
-                      </div>
+                              }`}
+                          >
+                            Cancelar Reserva
+                          </button>
+                        </div>)}
                     </li>
                   ))}
                 </ul>

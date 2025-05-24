@@ -54,9 +54,6 @@ Route::get('/coaches/full', [CoachController::class, 'index']);
 Route::get('/coaches/{id}', [CoachController::class, 'show']);
 Route::get('/coaches/{id}/available-hours', [CoachController::class, 'availableHours']);
 
-
-Route::post('/bookings/cancel/{id}', [BookingController::class, 'cancel']); 
-
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout']);
     Route::get('/user', [UserController::class, 'index']);
@@ -75,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/bookings/new', [BookingController::class, 'store']);
 
     Route::post('/checkout', [OrderController::class, 'checkout']);
+    Route::post('/bookings/cancel/{id}', [BookingController::class, 'cancel']); 
 });
 
 Route::middleware(['auth:sanctum', 'coach'])->group(function () {

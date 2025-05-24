@@ -79,18 +79,10 @@ class BookingController extends Controller
         $coach = Coach::findOrFail($data['coach_id']);
 
         $startTime = Carbon::parse($data['start_time'])->setTimezone(config('app.timezone'));
-
-        logger('⏰ Reserva solicitada', [
-            'original' => $data['start_time'],
-            'interpretada' => $startTime->toDateTimeString(),
-            'timezone_servidor' => config('app.timezone'),
-        ]);
-
         if (!$coach->isAvailableAt($startTime)) {
             return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
         }
-
-        $booking = Booking::create([
+      $booking = Booking::create([
             'user_id' => $user->id,
             'coach_id' => $coach->id,
             'start_time' => $startTime,
@@ -101,9 +93,19 @@ class BookingController extends Controller
     }
 
 
-  public function cancel($bookingId)
+public function cancel($bookingId)
 {
     $user = auth()->user();
+
+    if (!$user) {
+        return response()->json(['error' => 'No autenticado.'], 401);
+    }
+
+
+    if (!is_numeric($bookingId)) {
+    return response()->json(['error' => 'ID de reserva inválido.'], 400);
+}
+
 
     $booking = Booking::find($bookingId);
 
@@ -124,6 +126,8 @@ class BookingController extends Controller
 
     return response()->json(['message' => 'Reserva cancelada con éxito.']);
 }
+
+
 
 
 

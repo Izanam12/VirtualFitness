@@ -28,6 +28,13 @@ class OrderController extends Controller
         return response()->json($orders);
     }
 
+    public function indexByUser()
+    {
+        $userId = auth()->id();
+        $orders = Order::with('items')->where('user_id', $userId)->get();
+
+        return response()->json($orders);
+    }
 
     public function store()
     {
