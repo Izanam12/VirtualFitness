@@ -10,6 +10,8 @@ use App\Enums\BookingStatus;
 use Illuminate\Http\Request;
 use App\Models\Coach;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\BookingConfirmationMail;
 
 class BookingController extends Controller
 {
@@ -30,6 +32,7 @@ class BookingController extends Controller
         $userId = auth()->id();
         $bookings = Booking::with('coach.user')
             ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($booking) {
                 return [
@@ -88,7 +91,7 @@ class BookingController extends Controller
             'start_time' => $startTime,
             'status' => BookingStatus::Pendiente,
         ]);
-
+        Mail::to($user->email)->send(new BookingConfirmationMail($booking));
         return response()->json($booking, 201);
     }
 

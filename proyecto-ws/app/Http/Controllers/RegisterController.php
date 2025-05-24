@@ -11,6 +11,7 @@ use App\Enums\UserRole;
 use App\Mail\VerifyCodeMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use App\Mail\WelcomeUserMail;
 
 class RegisterController extends Controller
 {
@@ -46,7 +47,7 @@ class RegisterController extends Controller
         'verification_code' => $code,
         'verification_code_expires_at' => now()->addMinutes(10),
     ]);
-
+    Mail::to($user->email)->send(new WelcomeUserMail($user));
     $token = $user->createToken('auth_token')->plainTextToken;
 
     return response()->json([
