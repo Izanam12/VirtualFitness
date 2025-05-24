@@ -5,6 +5,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use App\Enums\OrderStatus;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\OrderDeliveredMail;
 
 class AdminVerificationController extends Controller
 {
@@ -46,7 +48,7 @@ class AdminVerificationController extends Controller
 
         $order->status = OrderStatus::DELIVERED->value;
         $order->save();
-
+        Mail::to($order->user->email)->send(new OrderDeliveredMail($order));
         return response()->json([
             'message' => 'Pedido marcado como recogido',
             'success' => true,

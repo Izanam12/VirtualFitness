@@ -12,6 +12,7 @@ use App\Models\Coach;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\BookingConfirmationMail;
+use App\Mail\BookingCancelledMail;
 
 class BookingController extends Controller
 {
@@ -85,7 +86,7 @@ class BookingController extends Controller
         if (!$coach->isAvailableAt($startTime)) {
             return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
         }
-      $booking = Booking::create([
+        $booking = Booking::create([
             'user_id' => $user->id,
             'coach_id' => $coach->id,
             'start_time' => $startTime,
@@ -96,43 +97,39 @@ class BookingController extends Controller
     }
 
 
-public function cancel($bookingId)
-{
-    $user = auth()->user();
+    public function cancel($bookingId)
+    {
+        $user = auth()->user();
 
-    if (!$user) {
-        return response()->json(['error' => 'No autenticado.'], 401);
+        if (!$user) {
+            return response()->json(['error' => 'No autenticado.'], 401);
+        }
+
+
+        if (!is_numeric($bookingId)) {
+            return response()->json(['error' => 'ID de reserva inválido.'], 400);
+        }
+
+
+        $booking = Booking::find($bookingId);
+
+        if (!$booking) {
+            return response()->json(['error' => 'Reserva no encontrada.'], 404);
+        }
+
+        if ($booking->user_id !== $user->id) {
+            return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
+        }
+
+        if (!$booking->isCancelable()) {
+            return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
+        }
+
+        $booking->status = BookingStatus::Cancelada;
+        $booking->save();
+        Mail::to($user->email)->send(new BookingCancelledMail($booking));
+        return response()->json(['message' => 'Reserva cancelada con éxito.']);
     }
-
-
-    if (!is_numeric($bookingId)) {
-    return response()->json(['error' => 'ID de reserva inválido.'], 400);
-}
-
-
-    $booking = Booking::find($bookingId);
-
-    if (!$booking) {
-        return response()->json(['error' => 'Reserva no encontrada.'], 404);
-    }
-
-    if ($booking->user_id !== $user->id) {
-        return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
-    }
-
-    if (!$booking->isCancelable()) {
-        return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
-    }
-
-    $booking->status = BookingStatus::Cancelada;
-    $booking->save();
-
-    return response()->json(['message' => 'Reserva cancelada con éxito.']);
-}
-
-
-
-
 
     public function delegate(Request $request, $id)
     {

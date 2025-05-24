@@ -23,15 +23,19 @@ use App\Mail\OrderReadyMail;
 class OrderController extends Controller
 {
     public function index()
-    {
-        $orders = Order::with('user')->get()->orderBy('created_at', 'desc');
-        return response()->json($orders);
-    }
+{
+    $orders = Order::with('user')->orderBy('created_at', 'desc')->get();
+    return response()->json($orders);
+}
+
 
     public function indexByUser()
     {
         $userId = auth()->id();
-        $orders = Order::with('items')->where('user_id', $userId)->orderBy('created_at', 'desc')->get();
+        $orders = Order::with('items')
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         return response()->json($orders);
     }

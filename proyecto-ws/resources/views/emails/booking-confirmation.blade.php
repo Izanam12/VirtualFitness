@@ -29,7 +29,7 @@
                                 </tr>
                             </table>
 
-                            <a href="{{ url('/') }}"
+                            <a href="http://localhost:3000/mi-perfil"
                                style="display: inline-block; background-color: #ef4444; color: white; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 16px; border-radius: 6px; box-shadow: 0 3px 10px rgba(239,68,68,0.4); margin-bottom: 20px;">
                                 Ver mis reservas
                             </a>

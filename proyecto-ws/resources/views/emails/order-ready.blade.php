@@ -52,7 +52,7 @@
                             <p style="text-align: center; color: #d1d5db; font-size: 14px;">Muestra este código al
                                 recoger tu pedido:</p>
                             <div style="text-align: center; margin-top: 16px;">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ urlencode(url('http://192.168.8.221:3000/verify/' . $order->id)) }}"
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ urlencode(url('http://192.168.1.134:3000/verify/' . $order->id)) }}"
                                     alt="Código QR"
                                     style="max-width: 200px; border-radius: 6px; background: white; padding: 8px;">
                             </div>
