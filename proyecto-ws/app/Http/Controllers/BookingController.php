@@ -13,6 +13,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\BookingConfirmationMail;
 use App\Mail\BookingCancelledMail;
+use App\Mail\BookingCompleted;
+use App\Models\User;
+use App\Enums\UserRole;
 
 class BookingController extends Controller
 {
@@ -171,15 +174,15 @@ class BookingController extends Controller
         $booking = Booking::findOrFail($id);
 
         $booking->refresh();
-
         $user = auth()->user();
+        $isAdmin = $user->role->equals(UserRole::ADMIN);
         $userCoach = $user->coach;
 
-        if (!$userCoach) {
-            return response()->json(['error' => 'Solo los entrenadores pueden añadir notas.'], 403);
+        if (!$userCoach && !$isAdmin) {
+            return response()->json(['error' => 'Solo los entrenadores o administradores pueden añadir notas.'], 403);
         }
 
-        if ($booking->coach_id !== $userCoach->id) {
+        if (!$isAdmin && $booking->coach_id !== $userCoach->id) {
             return response()->json(['error' => 'No estás asignado a esta reserva.'], 403);
         }
         $booking->notes = $request->input('note');
@@ -222,17 +225,20 @@ class BookingController extends Controller
     }
 
     public function updateStatus(Request $request, $id)
-{
-    $request->validate([
-        'status' => ['required', 'in:pendiente,completada,cancelada'],
-    ]);
+    {
+        $request->validate([
+            'status' => ['required', 'in:pendiente,completada,cancelada'],
+        ]);
 
-    $booking = Booking::findOrFail($id);
+        $booking = Booking::with(['user', 'coach.user'])->findOrFail($id);
 
-    $booking->status = BookingStatus::from($request->status);
-    $booking->save();
+        $booking->status = BookingStatus::from($request->status);
+        $booking->save();
 
-    return response()->json(['message' => 'Estado actualizado con éxito.']);
-}
+        if ($booking->status === BookingStatus::Completada) {
+            Mail::to($booking->user->email)->send(new BookingCompleted($booking));
+        }
 
+        return response()->json(['message' => 'Estado actualizado con éxito.']);
+    }
 }
