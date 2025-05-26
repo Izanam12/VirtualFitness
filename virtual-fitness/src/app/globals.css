@@ -36,3 +36,5 @@
 .react-calendar__navigation button {
   @apply text-gray-800 font-semibold py-2 px-2 hover:bg-gray-100 rounded;
 }
+
+

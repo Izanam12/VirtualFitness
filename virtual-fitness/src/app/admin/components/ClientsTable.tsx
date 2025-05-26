@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { UserPen, Trash } from "lucide-react";
+import {Trash } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import Cookies from "js-cookie";
@@ -121,10 +121,7 @@ export default function ClientsTable() {
                 <TableCell className="text-white">{client.surname}</TableCell>
                 <TableCell className="text-white">{client.email}</TableCell>
                 <TableCell className="text-white font-semibold">
-                  <div className="flex items-center gap-2">
-                    <button>
-                      <UserPen />
-                    </button>
+                  <div className="flex items-center">
                     <button>
                       <Trash />
                     </button>
