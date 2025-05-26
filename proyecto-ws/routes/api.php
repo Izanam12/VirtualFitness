@@ -42,10 +42,11 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::patch('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
 
     Route::get('/bookings', [BookingController::class, 'index']);
-    Route::post('/booking/{id}', [BookingController::class, 'update']);  
-    Route::post('/bookings/{id}/status', [BookingController::class, 'updateStatus']); 
+    Route::post('/booking/{id}', [BookingController::class, 'update']);
+    Route::post('/bookings/{id}/status', [BookingController::class, 'updateStatus']);
     Route::get('/bookings/{id}', [BookingController::class, 'show']);
     Route::post('/bookings/{id}/addNote', [BookingController::class, 'addNote']);
+    Route::post('/delegate/{id}', [BookingController::class, 'delegate']);
 });
 
 Route::post("/login",[LoginController::class, 'login']);
@@ -76,12 +77,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/bookings/new', [BookingController::class, 'store']);
 
     Route::post('/checkout', [OrderController::class, 'checkout']);
-    Route::post('/bookings/cancel/{id}', [BookingController::class, 'cancel']); 
+    Route::post('/bookings/cancel/{id}', [BookingController::class, 'cancel']);
 });
 
 Route::middleware(['auth:sanctum', 'coach'])->group(function () {
     Route::get('/bookings/coach', [BookingController::class, 'getCoachBookings']);
-    Route::post('/bookings/delegate/{id}', [BookingController::class, 'delegate']);
     Route::post('/bookings/{id}/addNote', [BookingController::class, 'addNote']);
 
     Route::get('/users', [UsersController::class, 'index']);
@@ -96,7 +96,7 @@ Route::middleware(['auth:sanctum', 'coach'])->group(function () {
     Route::patch('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
 
     Route::get('/bookings', [BookingController::class, 'index']);
-    Route::post('/booking/{id}', [BookingController::class, 'update']);  
+    Route::post('/booking/{id}', [BookingController::class, 'update']);
     Route::get('/bookings/{id}', [BookingController::class, 'show']);
     Route::post('/bookings/{id}/status', [BookingController::class, 'updateStatus']);
 });

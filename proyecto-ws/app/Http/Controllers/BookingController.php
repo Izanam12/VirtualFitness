@@ -142,9 +142,10 @@ class BookingController extends Controller
 
         $booking = Booking::findOrFail($id);
         $user = auth()->user();
+        $isAdmin = $user->role == UserRole::ADMIN;
         $originalCoach = $user->coach ?? null;
 
-        if (!$originalCoach || $booking->coach_id !== $originalCoach->id) {
+        if (!$isAdmin && (!$originalCoach || $booking->coach_id !== $originalCoach->id)) {
             return response()->json(['error' => 'No tienes permiso para delegar esta reserva.'], 403);
         }
 
@@ -175,7 +176,7 @@ class BookingController extends Controller
 
         $booking->refresh();
         $user = auth()->user();
-        $isAdmin = $user->role->equals(UserRole::ADMIN);
+        $isAdmin = $user->role === UserRole::ADMIN;
         $userCoach = $user->coach;
 
         if (!$userCoach && !$isAdmin) {

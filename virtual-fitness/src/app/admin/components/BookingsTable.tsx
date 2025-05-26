@@ -18,6 +18,7 @@ interface Booking {
   status: string;
   notes: string | null;
   coach: {
+    id: number;
     user: {
       name: string;
     };
@@ -33,11 +34,13 @@ export default function BookingsTable() {
   const [loading, setLoading] = useState(true);
   const [noteInput, setNoteInput] = useState("");
   const [statusInput, setStatusInput] = useState("pendiente");
+  const [coaches, setCoaches] = useState<{ id: number; name: string }[]>([]);
+  const [selectedCoachId, setSelectedCoachId] = useState<number | null>(null);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+  const token = Cookies.get("token");
 
   useEffect(() => {
-    const token = Cookies.get("token");
     if (!token) return toast.error("No autorizado");
 
     const fetchBookings = async () => {
@@ -59,11 +62,33 @@ export default function BookingsTable() {
       }
     };
 
+    const fetchCoaches = async () => {
+      try {
+        const res = await fetch(`${API_URL}/users/role/coach`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+        });
+        if (!res.ok) throw new Error("Error al obtener entrenadores");
+
+        const data = await res.json();
+        const simplified = data.map((u: any) => ({
+          id: u.id,
+          name: u.name,
+        }));
+
+        setCoaches(simplified);
+      } catch (err: any) {
+        toast.error(err.message);
+      }
+    };
+
     fetchBookings();
+    fetchCoaches();
   }, []);
 
   const fetchBookingDetails = async (id: number) => {
-    const token = Cookies.get("token");
     if (!token) return toast.error("No autorizado");
 
     try {
@@ -80,16 +105,14 @@ export default function BookingsTable() {
       setSelectedBooking(data);
       setNoteInput(data.notes || "");
       setStatusInput(data.status.toLowerCase());
+      setSelectedCoachId(data.coach?.id || null);
     } catch (err: any) {
       toast.error(err.message);
     }
   };
 
   const handleSaveChanges = async () => {
-    if (!selectedBooking) return;
-
-    const token = Cookies.get("token");
-    if (!token) return toast.error("No autorizado");
+    if (!selectedBooking || !token) return toast.error("No autorizado");
 
     try {
       await fetch(`${API_URL}/bookings/${selectedBooking.id}/addNote`, {
@@ -109,6 +132,30 @@ export default function BookingsTable() {
         },
         body: JSON.stringify({ status: statusInput }),
       });
+      console.log("Coach original:", selectedBooking.coach?.id);
+      console.log("Coach seleccionado:", selectedCoachId);
+
+      if (
+        selectedCoachId &&
+        selectedCoachId !== selectedBooking.coach?.id &&
+        statusInput === "pendiente"
+      ) {
+        const res = await fetch(`${API_URL}/delegate/${selectedBooking.id}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          redirect: "manual", // <--- esto ayuda a depurar
+          body: JSON.stringify({ new_coach_id: selectedCoachId }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          console.error("Delegate error:", data);
+          throw new Error(data?.error || "Error al delegar reserva");
+        }
+      }
 
       toast.success("Reserva actualizada correctamente.");
       setSelectedBooking(null);
@@ -127,9 +174,13 @@ export default function BookingsTable() {
             <TableHead className="text-left text-lg font-bold">Fecha</TableHead>
             <TableHead className="text-left text-lg font-bold">Hora</TableHead>
             <TableHead className="text-left text-lg font-bold">Coach</TableHead>
-            <TableHead className="text-left text-lg font-bold">Usuario</TableHead>
+            <TableHead className="text-left text-lg font-bold">
+              Usuario
+            </TableHead>
             <TableHead className="text-left text-lg font-bold">Notas</TableHead>
-            <TableHead className="text-left text-lg font-bold">Estado</TableHead>
+            <TableHead className="text-left text-lg font-bold">
+              Estado
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -173,11 +224,13 @@ export default function BookingsTable() {
                 <TableCell className="text-white">
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-bold uppercase
-                      ${booking.status.toLowerCase() === "completada"
-                      ? "bg-green-600 text-green-100"
-                      : booking.status.toLowerCase() === "cancelada"
-                        ? "bg-gray-600 text-gray-300"
-                        : "bg-red-600 text-red-100"}
+                      ${
+                        booking.status.toLowerCase() === "completada"
+                          ? "bg-green-600 text-green-100"
+                          : booking.status.toLowerCase() === "cancelada"
+                          ? "bg-gray-600 text-gray-300"
+                          : "bg-red-600 text-red-100"
+                      }
                     `}
                   >
                     {booking.status}
@@ -193,10 +246,37 @@ export default function BookingsTable() {
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
           <div className="bg-white text-black p-6 rounded-xl max-w-md w-full space-y-4 shadow-xl">
             <h3 className="text-xl font-bold">Detalles de la Reserva</h3>
-            <p><strong>Fecha:</strong> {new Date(selectedBooking.start_time).toLocaleDateString()}</p>
-            <p><strong>Hora:</strong> {new Date(selectedBooking.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-            <p><strong>Coach:</strong> {selectedBooking.coach?.user?.name || "No asignado"}</p>
-            <p><strong>Usuario:</strong> {selectedBooking.user?.name || "Desconocido"}</p>
+            <p>
+              <strong>Fecha:</strong>{" "}
+              {new Date(selectedBooking.start_time).toLocaleDateString()}
+            </p>
+            <p>
+              <strong>Hora:</strong>{" "}
+              {new Date(selectedBooking.start_time).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </p>
+            <p>
+              <strong>Usuario:</strong>{" "}
+              {selectedBooking.user?.name || "Desconocido"}
+            </p>
+
+            <div>
+              <label className="font-semibold text-sm">Entrenador:</label>
+              <select
+                className="w-full border border-gray-400 rounded p-2 mt-1"
+                value={selectedCoachId ?? ""}
+                onChange={(e) => setSelectedCoachId(Number(e.target.value))}
+              >
+                <option value="">Seleccionar entrenador</option>
+                {coaches.map((coach) => (
+                  <option key={coach.id} value={coach.id}>
+                    {coach.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div>
               <label className="font-semibold text-sm">Notas:</label>
