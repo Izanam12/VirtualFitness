@@ -6,11 +6,21 @@ use App\Models\Product;
 use Illuminate\Http\Request;
 use Exception;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Cache;
+use App\Enums\ProductCategory;
+
 
 class ProductController extends Controller
 {
     public function index(Request $request)
     {
+        $cacheKey = 'products_index_' . md5(json_encode($request->all()));
+        $cachedData = Cache::get($cacheKey);
+
+        if ($cachedData) {
+            return response()->json($cachedData);
+        }
+
         $query = Product::query();
 
         if ($request->has('category') && $request->category) {
@@ -29,14 +39,17 @@ class ProductController extends Controller
 
         $categories = \App\Enums\ProductCategory::values();
 
-        return response()->json([
+        $response = [
             'data' => $products,
             'categories' => $categories,
             'meta' => [
                 'last_page' => $products->lastPage(),
                 'current_page' => $products->currentPage(),
             ]
-        ]);
+        ];
+        Cache::put($cacheKey, $response, now()->addMinutes(5));
+
+        return response()->json($response);
     }
 
 
@@ -78,6 +91,8 @@ class ProductController extends Controller
             'stock' => $request->stock ?? 0
         ]);
 
+        Cache::flush();
+
         return response()->json([
             'message' => 'Producto creado exitosamente',
             'response' => 'ok',
@@ -107,6 +122,8 @@ class ProductController extends Controller
         }
 
         $product->fill($request->except('image'))->save();
+
+        Cache::flush();
 
         return response()->json([
             'message' => 'Producto actualizado exitosamente',

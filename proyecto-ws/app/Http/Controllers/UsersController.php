@@ -10,16 +10,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Coach;
 use App\Enums\UserRole;
+use Illuminate\Support\Facades\Cache;
 
 class UsersController extends Controller
 {
     public function index()
     {
-        $users = User::all();
+        $cacheKey = 'users_index';
 
-        $users->map(function ($user) {
-            $user->image = $user->image ? asset('storage/' . $user->image) : null;
-            return $user;
+        $users = Cache::remember($cacheKey, now()->addMinutes(5), function () {
+            $users = User::all();
+            return $users->map(function ($user) {
+                $user->image = $user->image ? asset('storage/' . $user->image) : null;
+                return $user;
+            });
         });
 
         return response()->json($users);
@@ -44,84 +48,37 @@ class UsersController extends Controller
     }
 
     public function create(Request $request)
-{
-    try {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'surname' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'role' => 'required|string',
-            'password' => 'required|string|min:8',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
-        if (UserRole::tryFrom($request->role) === UserRole::COACH) {
+    {
+        try {
             $request->validate([
-                'description' => 'required|string',
-                'fee' => 'required|numeric|min:0',
-                'experience' => 'required|string|max:255',
-            ]);
-        }
-
-        $imagePath = $request->hasFile('image') ? $request->file('image')->store('users', 'public') : null;
-
-        $user = User::create([
-            'name' => $request->name,
-            'surname' => $request->surname,
-            'email' => $request->email,
-            'role' => $request->role,
-            'password' => Hash::make($request->password),
-            'image' => $imagePath,
-        ]);
-
-        if (UserRole::tryFrom($request->role) === UserRole::COACH) {
-            Coach::create([
-                'user_id' => $user->id,
-                'description' => $request->description,
-                'fee' => $request->fee,
-                'experience' => $request->experience,
-            ]);
-        }
-
-        return response()->json([
-            'message' => 'Usuario creado exitosamente',
-            'user' => $user
-        ], 201);
-    } catch (ValidationException $e) {
-        return response()->json(['errors' => $e->errors()], 422);
-    }
-}
-
-    public function update(Request $request, $id)
-{
-    try {
-        $request->validate([
-            'name' => 'string|max:255',
-            'surname' => 'string|max:255',
-            'email' => 'string|email|max:255|unique:users,email,' . $id,
-            'role' => 'string',
-            'password' => 'nullable|string|min:8',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
-        $user = User::findOrFail($id);
-
-        if (UserRole::tryFrom($request->role) === UserRole::COACH) {
-            $request->validate([
-                'description' => 'required|string',
-                'fee' => 'required|numeric|min:0',
-                'experience' => 'required|string|max:255',
+                'name' => 'required|string|max:255',
+                'surname' => 'required|string|max:255',
+                'email' => 'required|string|email|max:255|unique:users',
+                'role' => 'required|string',
+                'password' => 'required|string|min:8',
+                'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             ]);
 
-            $coach = Coach::where('user_id', $user->id)->first();
-
-            if ($coach) {
-                $coach->update([
-                    'description' => $request->description,
-                    'fee' => $request->fee,
-                    'experience' => $request->experience,
+            if (UserRole::tryFrom($request->role) === UserRole::COACH) {
+                $request->validate([
+                    'description' => 'required|string',
+                    'fee' => 'required|numeric|min:0',
+                    'experience' => 'required|string|max:255',
                 ]);
-            } else {
+            }
+
+            $imagePath = $request->hasFile('image') ? $request->file('image')->store('users', 'public') : null;
+
+            $user = User::create([
+                'name' => $request->name,
+                'surname' => $request->surname,
+                'email' => $request->email,
+                'role' => $request->role,
+                'password' => Hash::make($request->password),
+                'image' => $imagePath,
+            ]);
+
+            if (UserRole::tryFrom($request->role) === UserRole::COACH) {
                 Coach::create([
                     'user_id' => $user->id,
                     'description' => $request->description,
@@ -129,33 +86,84 @@ class UsersController extends Controller
                     'experience' => $request->experience,
                 ]);
             }
-        }
 
-        if ($request->hasFile('image')) {
-            if ($user->image) {
-                Storage::disk('public')->delete($user->image);
+            Cache::forget('users_index');
+
+            return response()->json([
+                'message' => 'Usuario creado exitosamente',
+                'user' => $user
+            ], 201);
+        } catch (ValidationException $e) {
+            return response()->json(['errors' => $e->errors()], 422);
+        }
+    }
+
+    public function update(Request $request, $id)
+    {
+        try {
+            $request->validate([
+                'name' => 'string|max:255',
+                'surname' => 'string|max:255',
+                'email' => 'string|email|max:255|unique:users,email,' . $id,
+                'role' => 'string',
+                'password' => 'nullable|string|min:8',
+                'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            ]);
+
+            $user = User::findOrFail($id);
+
+            if (UserRole::tryFrom($request->role) === UserRole::COACH) {
+                $request->validate([
+                    'description' => 'required|string',
+                    'fee' => 'required|numeric|min:0',
+                    'experience' => 'required|string|max:255',
+                ]);
+
+                $coach = Coach::where('user_id', $user->id)->first();
+
+                if ($coach) {
+                    $coach->update([
+                        'description' => $request->description,
+                        'fee' => $request->fee,
+                        'experience' => $request->experience,
+                    ]);
+                } else {
+                    Coach::create([
+                        'user_id' => $user->id,
+                        'description' => $request->description,
+                        'fee' => $request->fee,
+                        'experience' => $request->experience,
+                    ]);
+                }
             }
 
-            $imagePath = $request->file('image')->store('users', 'public');
-            $user->image = $imagePath;
+            if ($request->hasFile('image')) {
+                if ($user->image) {
+                    Storage::disk('public')->delete($user->image);
+                }
+
+                $imagePath = $request->file('image')->store('users', 'public');
+                $user->image = $imagePath;
+            }
+
+            $user->fill($request->except('image'));
+
+            if ($request->filled('password')) {
+                $user->password = Hash::make($request->password);
+            }
+
+            $user->save();
+
+            Cache::forget('users_index');
+
+            return response()->json([
+                'message' => 'Usuario actualizado exitosamente',
+                'user' => $user
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json(['errors' => $e->errors()], 422);
         }
-
-        $user->fill($request->except('image'));
-
-        if ($request->filled('password')) {
-            $user->password = Hash::make($request->password);
-        }
-
-        $user->save();
-
-        return response()->json([
-            'message' => 'Usuario actualizado exitosamente',
-            'user' => $user
-        ]);
-    } catch (ValidationException $e) {
-        return response()->json(['errors' => $e->errors()], 422);
     }
-}
 
     public function delete($id)
     {
@@ -167,6 +175,7 @@ class UsersController extends Controller
             }
 
             $user->delete();
+            Cache::forget('users_index');
 
             return response()->json(['response' => 'ok'], 200);
         } catch (Exception $e) {
