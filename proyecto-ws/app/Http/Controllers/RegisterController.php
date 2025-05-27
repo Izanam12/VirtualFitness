@@ -11,6 +11,7 @@ use App\Enums\UserRole;
 use App\Mail\VerifyCodeMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class RegisterController extends Controller
 {
@@ -48,7 +49,7 @@ class RegisterController extends Controller
     ]);
 
     $token = $user->createToken('auth_token')->plainTextToken;
-
+    Cache::forget('users_index');
     return response()->json([
         'message' => 'Usuario registrado correctamente',
         'needs_verification' => true,
