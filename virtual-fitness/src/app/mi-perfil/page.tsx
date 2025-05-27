@@ -23,12 +23,14 @@ interface Booking {
   coach_name: string | null;
   isCancelable: boolean;
 }
+
 interface Order {
   id: number;
   total: string;
   status: string;
   payment_status: string;
 }
+
 export default function EditProfilePage() {
   const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState('');
@@ -43,12 +45,12 @@ export default function EditProfilePage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
 
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
-
-const [orders, setOrders] = useState<Order[]>([]);
-const [loadingOrders, setLoadingOrders] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -104,38 +106,35 @@ const [loadingOrders, setLoadingOrders] = useState(false);
   };
 
   const fetchOrders = async () => {
-  const token = Cookies.get('token');
-  if (!token) return toast.error('No autorizado');
+    const token = Cookies.get('token');
+    if (!token) return toast.error('No autorizado');
 
-  try {
-    setLoadingOrders(true);
-    const res = await fetch(`${API_URL}/orders/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-    });
+    try {
+      setLoadingOrders(true);
+      const res = await fetch(`${API_URL}/orders/user`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+      });
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Error al obtener pedidos');
-    setOrders(data);
-  } catch (error: any) {
-    toast.error(error.message);
-  } finally {
-    setLoadingOrders(false);
-  }
-};
-
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al obtener pedidos');
+      setOrders(data);
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
 
   useEffect(() => {
-  if (activeTab === 'reservas') {
-    fetchBookings();
-  } else if (activeTab === 'pedidos') {
-    fetchOrders();
-  }
-}, [activeTab]);
-
-
+    if (activeTab === 'reservas') {
+      fetchBookings();
+    } else if (activeTab === 'pedidos') {
+      fetchOrders();
+    }
+  }, [activeTab]);
 
   const handleCancel = async (id: number) => {
     const token = Cookies.get('token');
@@ -229,18 +228,21 @@ const [loadingOrders, setLoadingOrders] = useState(false);
   if (!user) return <p className="text-center mt-10 text-white">Cargando...</p>;
 
   return (
-    <div className="flex pt-[100px] items-start justify-center min-h-screen px-4 bg-black">
+    <div className="flex flex-col pt-[100px] items-center justify-center min-h-screen px-4 bg-black">
       <Toaster position="top-right" />
-      <div className="w-full max-w-4xl bg-[#121212] text-white p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] border border-red-700">
-        <div className="flex justify-around mb-6 border-b border-red-700">
-          {[{ label: 'Perfil', key: 'perfil', icon: <User className="w-5 h-5 mr-1" /> },
-          { label: 'Pedidos', key: 'pedidos', icon: <Package className="w-5 h-5 mr-1" /> },
-          { label: 'Reservas', key: 'reservas', icon: <Calendar className="w-5 h-5 mr-1" /> },
-          ].map(tab => (
+      <div className="w-full max-w-4xl bg-[#121212] text-white p-6 sm:p-8 rounded-3xl shadow-[0_8px_30px_rgba(255,0,0,0.3)] border border-red-700">
+        <div className="flex flex-col sm:flex-row justify-around mb-6 border-b border-red-700 text-center sm:text-left">
+          {[
+            { label: 'Perfil', key: 'perfil', icon: <User className="w-5 h-5 mr-1" /> },
+            { label: 'Pedidos', key: 'pedidos', icon: <Package className="w-5 h-5 mr-1" /> },
+            { label: 'Reservas', key: 'reservas', icon: <Calendar className="w-5 h-5 mr-1" /> },
+          ].map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as typeof activeTab)}
-              className={`py-2 px-4 text-lg font-semibold transition flex items-center ${activeTab === tab.key ? 'border-b-4 border-red-500 text-white' : 'text-red-400'
+              className={`py-2 px-4 text-lg font-semibold transition flex items-center justify-center sm:justify-start ${activeTab === tab.key
+                  ? 'border-b-4 border-red-500 text-white'
+                  : 'text-red-400'
                 }`}
             >
               {tab.icon}
@@ -253,13 +255,14 @@ const [loadingOrders, setLoadingOrders] = useState(false);
           {activeTab === 'perfil' && (
             <motion.div key="perfil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
               <form onSubmit={handleSubmit} className="space-y-6">
-                <h2 className="text-3xl font-extrabold text-center tracking-wide uppercase">Editar Perfil</h2>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-center tracking-wide uppercase">Editar Perfil</h2>
+
                 <div className="flex justify-center">
                   <div onClick={triggerFileInput} className="relative cursor-pointer group">
                     <img
                       src={preview || '/Imagenes/default.jpg'}
                       alt="Perfil"
-                      className="h-32 w-32 rounded-full object-cover border-4 border-red-500 shadow-xl transition-transform duration-300 group-hover:scale-105"
+                      className="h-24 w-24 sm:h-32 sm:w-32 rounded-full object-cover border-4 border-red-500 shadow-xl transition-transform duration-300 group-hover:scale-105"
                     />
                     <span className="absolute bottom-0 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-xs text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">
                       Cambiar imagen
@@ -316,60 +319,50 @@ const [loadingOrders, setLoadingOrders] = useState(false);
               </form>
             </motion.div>
           )}
-{activeTab === 'pedidos' && (
-  <motion.div key="pedidos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
-    <h3 className="text-2xl font-bold mb-4 text-red-500">Tus Pedidos</h3>
-    {loadingOrders ? (
-      <p className="text-red-400 font-semibold">Cargando pedidos...</p>
-    ) : orders.length === 0 ? (
-      <p className="text-gray-400">No tienes pedidos aún.</p>
-    ) : (
-      <ul className="max-w-xl mx-auto space-y-4">
-        {orders.map((order) => (
-          <li key={order.id} className="bg-[#1f1f1f] border border-red-600 rounded-xl p-5 shadow-lg flex flex-col gap-2">
-            <div className="flex justify-between">
-              <span className="text-sm text-red-400 font-semibold uppercase">
-                Pedido #{order.id}
-              </span>
-              <span className="text-xs font-bold uppercase bg-red-700 text-white px-3 py-1 rounded-full">
-                {order.status}
-              </span>
-            </div>
-            <p className="text-gray-300">
-              <strong>Total:</strong> ${order.total}
-            </p>
-            <p className="text-gray-400 italic">
-              <strong>Pago:</strong> {order.payment_status}
-            </p>
-          </li>
-        ))}
-      </ul>
-    )}
-  </motion.div>
-)}
 
+          {activeTab === 'pedidos' && (
+            <motion.div key="pedidos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
+              <h3 className="text-2xl font-bold mb-4 text-red-500">Tus Pedidos</h3>
+              {loadingOrders ? (
+                <p className="text-red-400 font-semibold">Cargando pedidos...</p>
+              ) : orders.length === 0 ? (
+                <p className="text-gray-400">No tienes pedidos aún.</p>
+              ) : (
+                <ul className="w-full max-w-xl mx-auto space-y-4">
+                  {orders.map((order) => (
+                    <li key={order.id} className="bg-[#1f1f1f] border border-red-600 rounded-xl p-5 shadow-lg flex flex-col gap-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm text-red-400 font-semibold uppercase">
+                          Pedido #{order.id}
+                        </span>
+                        <span className="text-xs font-bold uppercase bg-red-700 text-white px-3 py-1 rounded-full">
+                          {order.status}
+                        </span>
+                      </div>
+                      <p className="text-gray-300">
+                        <strong>Total:</strong> ${order.total}
+                      </p>
+                      <p className="text-gray-400 italic">
+                        <strong>Pago:</strong> {order.payment_status}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          )}
 
           {activeTab === 'reservas' && (
-            <motion.div
-              key="reservas"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="text-center"
-            >
-              <h3 className="text-3xl font-bold mb-6 tracking-wide uppercase text-red-500">Tus Reservas</h3>
+            <motion.div key="reservas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="text-center">
+              <h3 className="text-2xl sm:text-3xl font-bold mb-6 tracking-wide uppercase text-red-500">Tus Reservas</h3>
               {loadingBookings ? (
                 <p className="text-red-400 font-semibold">Cargando reservas...</p>
               ) : bookings.length === 0 ? (
                 <p className="text-gray-400">No tienes reservas aún.</p>
               ) : (
-                <ul className="max-w-xl mx-auto space-y-4">
+                <ul className="w-full max-w-xl mx-auto space-y-4">
                   {bookings.map((booking) => (
-                    <li
-                      key={booking.id}
-                      className="bg-[#1f1f1f] border border-red-600 rounded-xl p-5 shadow-lg hover:shadow-red-700 transition-shadow flex flex-col gap-3"
-                    >
+                    <li key={booking.id} className="bg-[#1f1f1f] border border-red-600 rounded-xl p-5 shadow-lg hover:shadow-red-700 transition-shadow flex flex-col gap-3">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-red-400 font-semibold uppercase tracking-wider">
                           {new Date(booking.start_time).toLocaleDateString(undefined, {
@@ -379,14 +372,12 @@ const [loadingOrders, setLoadingOrders] = useState(false);
                             day: 'numeric',
                           })}
                         </span>
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${booking.status.toLowerCase() === 'completada'
-                              ? 'bg-green-600 text-green-100'
-                              : booking.status.toLowerCase() === 'cancelada'
-                                ? 'bg-gray-600 text-gray-300'
-                                : 'bg-red-600 text-red-100'
-                            }`}
-                        >
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${booking.status.toLowerCase() === 'completada'
+                          ? 'bg-green-600 text-green-100'
+                          : booking.status.toLowerCase() === 'cancelada'
+                            ? 'bg-gray-600 text-gray-300'
+                            : 'bg-red-600 text-red-100'
+                          }`}>
                           {booking.status}
                         </span>
                       </div>
@@ -408,15 +399,15 @@ const [loadingOrders, setLoadingOrders] = useState(false);
                           <button
                             onClick={() => handleCancel(booking.id)}
                             disabled={!booking.isCancelable}
-                            className={`px-4 py-2 rounded-md font-semibold text-sm transition
-        ${!booking.isCancelable
-                                ? 'bg-gray-600 cursor-not-allowed text-gray-400'
-                                : 'bg-red-600 hover:bg-red-700 text-white cursor-pointer'
+                            className={`px-4 py-2 rounded-md font-semibold text-sm transition ${!booking.isCancelable
+                              ? 'bg-gray-600 cursor-not-allowed text-gray-400'
+                              : 'bg-red-600 hover:bg-red-700 text-white cursor-pointer'
                               }`}
                           >
                             Cancelar Reserva
                           </button>
-                        </div>)}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

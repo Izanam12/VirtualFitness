@@ -6,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {Trash } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import Cookies from "js-cookie";
@@ -66,12 +65,6 @@ export default function ClientsTable() {
       <TableCell>
         <div className="h-4 bg-gray-700 rounded w-32 animate-pulse" />
       </TableCell>
-      <TableCell>
-        <div className="flex gap-2">
-          <div className="w-6 h-6 bg-gray-700 rounded-full animate-pulse" />
-          <div className="w-6 h-6 bg-gray-700 rounded-full animate-pulse" />
-        </div>
-      </TableCell>
     </TableRow>
   );
 
@@ -84,7 +77,6 @@ export default function ClientsTable() {
             <TableHead className="text-left text-lg font-bold">Nombre</TableHead>
             <TableHead className="text-left text-lg font-bold">Apellido</TableHead>
             <TableHead className="text-left text-lg font-bold">Email</TableHead>
-            <TableHead className="text-left text-lg font-bold">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -92,7 +84,7 @@ export default function ClientsTable() {
             Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
           ) : clients.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="text-white text-center">
+              <TableCell colSpan={4} className="text-white text-center">
                 No hay clientes disponibles.
               </TableCell>
             </TableRow>
@@ -120,13 +112,6 @@ export default function ClientsTable() {
                 <TableCell className="text-white">{client.name}</TableCell>
                 <TableCell className="text-white">{client.surname}</TableCell>
                 <TableCell className="text-white">{client.email}</TableCell>
-                <TableCell className="text-white font-semibold">
-                  <div className="flex items-center">
-                    <button>
-                      <Trash />
-                    </button>
-                  </div>
-                </TableCell>
               </TableRow>
             ))
           )}
