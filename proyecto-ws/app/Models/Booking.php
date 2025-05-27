@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use App\Enums\BookingStatus;
+use Illuminate\Support\Facades\Log;
 
 class Booking extends Model
 {
@@ -45,10 +46,11 @@ class Booking extends Model
         return $this->start_time->copy()->addHour();
     }
 
-    public function isCancelable(): bool
-    {
-        return now()->lt($this->start_time->copy()->subHours(24));
-    }
+   public function isCancelable(): bool
+{
+    return now()->lt($this->start_time->copy()->subHours(24));
+}
+
 
     public function isFinished(): bool
     {

@@ -65,5 +65,9 @@ class DatabaseSeeder extends Seeder
             'role' => UserRole::CLIENT->value,
             'image' => null,
         ]);
+
+            $this->call([
+        ProductSeeder::class,
+    ]);
     }
 }

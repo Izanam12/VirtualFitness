@@ -27,7 +27,8 @@ export default function Productos() {
       const json = await res.json();
 
       const page = json.data;
-      setProducts(Array.isArray(page.data) ? page.data : []);
+      setProducts(Array.isArray(page.data) ? page.data.filter(p => p.stock > 0) : []);
+
 
       setCategories(Array.isArray(json.categories) ? json.categories : []);
 

@@ -10,6 +10,12 @@ use App\Enums\BookingStatus;
 use Illuminate\Http\Request;
 use App\Models\Coach;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\BookingConfirmationMail;
+use App\Mail\BookingCancelledMail;
+use App\Mail\BookingCompleted;
+use App\Models\User;
+use App\Enums\UserRole;
 
 class BookingController extends Controller
 {
@@ -20,18 +26,34 @@ class BookingController extends Controller
      */
     public function index()
     {
-        $bookings = Booking::all();
-
+        $bookings = Booking::with(['user', 'coach.user'])->get();
         return response()->json($bookings);
     }
+
 
     public function getUserBookings()
     {
         $userId = auth()->id();
-        $bookings = Booking::where('user_id', $userId)->get();
+        $bookings = Booking::with('coach.user')
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($booking) {
+                return [
+                    'id' => $booking->id,
+                    'start_time' => $booking->start_time->toDateTimeString(),
+                    'status' => $booking->status->value,
+                    'notes' => $booking->notes,
+                    'coach_name' => $booking->coach && $booking->coach->user
+                        ? $booking->coach->user->name . ' ' . $booking->coach->user->surname
+                        : null,
+                    'isCancelable' => $booking->isCancelable(),
+                ];
+            });
 
         return response()->json($bookings);
     }
+
 
     public function getCoachBookings()
     {
@@ -62,25 +84,41 @@ class BookingController extends Controller
 
         $user = auth()->user();
         $coach = Coach::findOrFail($data['coach_id']);
-        $startTime = Carbon::parse($data['start_time']);
 
+        $startTime = Carbon::parse($data['start_time'])->setTimezone(config('app.timezone'));
         if (!$coach->isAvailableAt($startTime)) {
             return response()->json(['error' => 'El entrenador no está disponible en esa hora.'], 422);
         }
-
         $booking = Booking::create([
             'user_id' => $user->id,
             'coach_id' => $coach->id,
             'start_time' => $startTime,
             'status' => BookingStatus::Pendiente,
         ]);
-
+        Mail::to($user->email)->send(new BookingConfirmationMail($booking));
         return response()->json($booking, 201);
     }
 
-    public function cancel(Booking $booking)
+
+    public function cancel($bookingId)
     {
         $user = auth()->user();
+
+        if (!$user) {
+            return response()->json(['error' => 'No autenticado.'], 401);
+        }
+
+
+        if (!is_numeric($bookingId)) {
+            return response()->json(['error' => 'ID de reserva inválido.'], 400);
+        }
+
+
+        $booking = Booking::find($bookingId);
+
+        if (!$booking) {
+            return response()->json(['error' => 'Reserva no encontrada.'], 404);
+        }
 
         if ($booking->user_id !== $user->id) {
             return response()->json(['error' => 'No tienes permiso para cancelar esta reserva.'], 403);
@@ -90,9 +128,9 @@ class BookingController extends Controller
             return response()->json(['error' => 'Solo puedes cancelar la cita con al menos 24 horas de antelación.'], 422);
         }
 
-        $booking->status =  BookingStatus::Cancelada;
+        $booking->status = BookingStatus::Cancelada;
         $booking->save();
-
+        Mail::to($user->email)->send(new BookingCancelledMail($booking));
         return response()->json(['message' => 'Reserva cancelada con éxito.']);
     }
 
@@ -104,9 +142,10 @@ class BookingController extends Controller
 
         $booking = Booking::findOrFail($id);
         $user = auth()->user();
+        $isAdmin = $user->role == UserRole::ADMIN;
         $originalCoach = $user->coach ?? null;
 
-        if (!$originalCoach || $booking->coach_id !== $originalCoach->id) {
+        if (!$isAdmin && (!$originalCoach || $booking->coach_id !== $originalCoach->id)) {
             return response()->json(['error' => 'No tienes permiso para delegar esta reserva.'], 403);
         }
 
@@ -136,22 +175,17 @@ class BookingController extends Controller
         $booking = Booking::findOrFail($id);
 
         $booking->refresh();
-
         $user = auth()->user();
+        $isAdmin = $user->role === UserRole::ADMIN;
         $userCoach = $user->coach;
 
-        if (!$userCoach) {
-            return response()->json(['error' => 'Solo los entrenadores pueden añadir notas.'], 403);
+        if (!$userCoach && !$isAdmin) {
+            return response()->json(['error' => 'Solo los entrenadores o administradores pueden añadir notas.'], 403);
         }
 
-        if ($booking->coach_id !== $userCoach->id) {
+        if (!$isAdmin && $booking->coach_id !== $userCoach->id) {
             return response()->json(['error' => 'No estás asignado a esta reserva.'], 403);
         }
-
-        if ($booking->status !== BookingStatus::Completada) {
-            return response()->json(['error' => 'Solo puedes añadir notas a reservas completadas.'], 422);
-        }
-
         $booking->notes = $request->input('note');
         $booking->save();
 
@@ -178,5 +212,34 @@ class BookingController extends Controller
         $booking->save();
 
         return response()->json(['message' => 'Reserva actualizada con éxito.', 'booking' => $booking]);
+    }
+
+    public function show($id)
+    {
+        $booking = Booking::with(['user', 'coach.user'])->find($id);
+
+        if (!$booking) {
+            return response()->json(['error' => 'Reserva no encontrada'], 404);
+        }
+
+        return response()->json($booking);
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => ['required', 'in:pendiente,completada,cancelada'],
+        ]);
+
+        $booking = Booking::with(['user', 'coach.user'])->findOrFail($id);
+
+        $booking->status = BookingStatus::from($request->status);
+        $booking->save();
+
+        if ($booking->status === BookingStatus::Completada) {
+            Mail::to($booking->user->email)->send(new BookingCompleted($booking));
+        }
+
+        return response()->json(['message' => 'Estado actualizado con éxito.']);
     }
 }

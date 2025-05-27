@@ -155,15 +155,16 @@ export default function OrderDetailPage() {
             >
               <Image
                 src={
-                  item.product.image && item.product.image !== "null"
-                    ? item.product.image
+                  item.product?.image && item.product.image !== "null" && item.product.image !== ""
+                    ? `http://localhost:8000/storage/${item.product.image}`
                     : "/Imagenes/default-product.jpg"
                 }
-                alt={item.product.name}
+                alt={item.product?.name || "Producto"}
                 width={72}
                 height={72}
                 className="rounded-lg border object-cover w-18 h-18"
               />
+
               <div>
                 <p className="text-lg font-medium">{item.product.name}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">

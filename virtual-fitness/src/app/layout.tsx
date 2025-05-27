@@ -14,6 +14,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <title>VirtualFitness</title>
+        </head>
       <body className={montserrat.className}>
         <LayoutWrapper>{children}</LayoutWrapper> 
         <Toaster position="bottom-right" richColors />

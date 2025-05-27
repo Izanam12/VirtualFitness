@@ -1,107 +1,68 @@
+'use client';
+
+import { useEffect, useState } from "react";
 import Hero from "./components/Hero/Hero";
-import OffersSection from "./components/ListSection/OffersSection";
 import ProductsSection from "./components/ListSection/ProductsSection";
 import GoogleReviews from "./components/Reviews/GoogleReviews";
 
+interface Product {
+  id: number;
+  name: string;
+  image: string;
+  price: string;
+  category: string;
+  description: string;
+  stock: number;
+  created_at: string;
+}
+
 export default function Inicio() {
+  const [popularProducts, setPopularProducts] = useState<Product[]>([]);
+  const [newestProducts, setNewestProducts] = useState<Product[]>([]);
+
+  const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch(`${API_URL}/products?sortBy=popularity&sortOrder=desc&page=1`);
+        const json = await res.json();
+
+        if (json?.data?.data) {
+          const products = json.data.data.filter((p: Product) => p.stock > 0);
+          setPopularProducts(products.slice(0, 4));
+        }
+      } catch (err) {
+        console.error("Error cargando productos populares:", err);
+      }
+    };
+
+    const fetchNewest = async () => {
+      try {
+        const res = await fetch(`${API_URL}/products?sortBy=created_at&sortOrder=desc&page=1`);
+        const json = await res.json();
+
+        if (json?.data?.data) {
+          const products = json.data.data.filter((p: Product) => p.stock > 0);
+          setNewestProducts(products.slice(0, 4));
+        }
+      } catch (err) {
+        console.error("Error cargando novedades:", err);
+      }
+    };
+
+    fetchProducts();
+    fetchNewest();
+  }, []);
+
   return (
     <div>
       <Hero />
-      <ProductsSection
-        title="LOS MAS POPULARES"
-        items={[
-          {
-            id: 1,
-            image: "/Imagenes/test.png",
-            name: "Protein Whey - 1700 g",
-            price: "32,99 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 2,
-            image: "/Imagenes/test.png",
-            name: "Creatine Monohydrate - 300g",
-            price: "29,90 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 3,
-            image: "/Imagenes/test.png",
-            name: "Tech Performance - 2200g",
-            price: "44,90 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 4,
-            image: "/Imagenes/test.png",
-            name: "Proteina Premium - 1500g",
-            price: "39,99 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-        ]}
-      />
-      <OffersSection
-        title="OFERTAS ESPECIALES"
-        items={[
-          {
-            id: 1,
-            image: "/Imagenes/test.png",
-            name: "Protein Whey - 1700 g",
-            price: "32,99 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 2,
-            image: "/Imagenes/test.png",
-            name: "Creatine Monohydrate - 300g",
-            price: "29,90 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-        ]}
-      />
-      <ProductsSection
-        title="NOVEDADES"
-        items={[
-          {
-            id: 5,
-            image: "/Imagenes/test.png",
-            name: "Protein Whey - 1700 g",
-            price: "32,99 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 6,
-            image: "/Imagenes/test.png",
-            name: "Creatine Monohydrate - 300g",
-            price: "29,90 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 7,
-            image: "/Imagenes/test.png",
-            name: "Tech Performance - 2200g",
-            price: "44,90 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-          {
-            id: 8,
-            image: "/Imagenes/test.png",
-            name: "Proteina Premium - 1500g",
-            price: "39,99 €",
-            category: "PROTEÍNA",
-            description: "Lorem",
-          },
-        ]}
-      />
+
+      <ProductsSection title="LOS MÁS POPULARES" items={popularProducts} />
+
+      <ProductsSection title="NOVEDADES" items={newestProducts} />
+
       <GoogleReviews />
     </div>
   );

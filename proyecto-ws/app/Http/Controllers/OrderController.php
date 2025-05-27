@@ -18,13 +18,27 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\VerifyCodeMail;
 use App\Mail\OrderReadyMail;
+use App\Mail\LowStockAlert;
+use App\Models\User;
 
 
 class OrderController extends Controller
 {
     public function index()
     {
-        $orders = Order::all();
+        $orders = Order::with('user')->orderBy('created_at', 'desc')->get();
+        return response()->json($orders);
+    }
+
+
+    public function indexByUser()
+    {
+        $userId = auth()->id();
+        $orders = Order::with('items')
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return response()->json($orders);
     }
 
@@ -79,7 +93,19 @@ class OrderController extends Controller
 
         foreach ($cartItems as $cartItem) {
             $product = Product::find($cartItem->product_id);
+
+            if (!$product) continue;
+
             $product->decrement('stock', $cartItem->qty);
+            $product->refresh();
+
+            if ($product->stock < 5) {
+                $adminsAndCoaches = User::whereIn('role', ['admin', 'coach'])->get();
+
+                foreach ($adminsAndCoaches as $user) {
+                    Mail::to($user->email)->send(new LowStockAlert($product));
+                }
+            }
         }
 
         ShoppingCart::where('user_id', $userId)->delete();
@@ -225,6 +251,7 @@ class OrderController extends Controller
             'user_id' => $userId,
             'total' => $total,
             'status' => OrderStatus::PROCESSING,
+            'payment_status' => 'paid',
             'payment_id' => $session->payment_intent,
 
         ]);
@@ -241,6 +268,14 @@ class OrderController extends Controller
                 'price' => $product->price,
             ]);
             $product->decrement('stock', $item['quantity']);
+            $product->refresh();
+            if ($product->stock < 5) {
+                $adminsAndCoaches = User::whereIn('role', ['admin', 'coach'])->get();
+
+                foreach ($adminsAndCoaches as $user) {
+                    Mail::to($user->email)->send(new LowStockAlert($product));
+                }
+            }
         }
 
         ShoppingCart::where('user_id', $userId)->delete();
@@ -259,29 +294,29 @@ class OrderController extends Controller
             ->withCookie(cookie('order_id', $order->id, 60));
     }
 
-   public function updateStatus(Request $request, $id)
-{
-    $request->validate([
-        'status' => [new \Illuminate\Validation\Rules\Enum(OrderStatus::class)],
-    ]);
+    public function updateStatus(Request $request, $id)
+    {
+        $request->validate([
+            'status' => [new \Illuminate\Validation\Rules\Enum(OrderStatus::class)],
+        ]);
 
-    $order = Order::with('user', 'items.product')->find($id);
+        $order = Order::with('user', 'items.product')->find($id);
 
-    if (!$order) {
-        return response()->json(['message' => 'Pedido no encontrado'], 404);
-    }
-
-    $order->status = $request->status;
-    $order->save();
-
-    if ($request->status === OrderStatus::READY->value) {
-        try {
-            Mail::to($order->user->email)->send(new OrderReadyMail($order));
-        } catch (\Exception $e) {
-            Log::error("No se pudo enviar el correo de pedido listo: " . $e->getMessage());
+        if (!$order) {
+            return response()->json(['message' => 'Pedido no encontrado'], 404);
         }
-    }
 
-    return response()->json(['success' => true, 'message' => 'Estado actualizado']);
-}
+        $order->status = $request->status;
+        $order->save();
+
+        if ($request->status === OrderStatus::READY->value) {
+            try {
+                Mail::to($order->user->email)->send(new OrderReadyMail($order));
+            } catch (\Exception $e) {
+                Log::error("No se pudo enviar el correo de pedido listo: " . $e->getMessage());
+            }
+        }
+
+        return response()->json(['success' => true, 'message' => 'Estado actualizado']);
+    }
 }

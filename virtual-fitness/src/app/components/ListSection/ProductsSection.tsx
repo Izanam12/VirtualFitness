@@ -46,7 +46,7 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
                 <Image
                   src={
                     item.image && item.image !== "null" && item.image !== ""
-                      ? item.image
+                      ? `http://localhost:8000/storage/${item.image}`
                       : "/Imagenes/default-product.jpg"
                   }
                   width={400}
@@ -54,6 +54,7 @@ const ProductsSection: React.FC<ProductsSectionProps> = ({ title, items }) => {
                   alt={item.name}
                   className="rounded-lg border"
                 />
+
               </div>
               <h3 className="mt-4 text-lg text-black font-semibold text-center">
                 {item.name}
