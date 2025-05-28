@@ -31,7 +31,7 @@ class ProductController extends Controller
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
-        if ($request->has('sortBy') && in_array($request->sortBy, ['name', 'price'])) {
+        if ($request->has('sortBy') && in_array($request->sortBy, ['name', 'price', 'created_at'])) {
             $query->orderBy($request->sortBy, $request->get('sortOrder', 'asc'));
         }
 
@@ -47,10 +47,12 @@ class ProductController extends Controller
                 'current_page' => $products->currentPage(),
             ]
         ];
+
         Cache::put($cacheKey, $response, now()->addMinutes(5));
 
         return response()->json($response);
     }
+
 
 
     public function findById($id)
@@ -140,7 +142,7 @@ class ProductController extends Controller
             }
 
             $product->delete();
-
+            Cache::flush();
             return response()->json(['response' => 'ok'], 200);
         } catch (Exception $e) {
             return response()->json([
