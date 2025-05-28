@@ -47,6 +47,8 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/bookings/{id}', [BookingController::class, 'show']);
     Route::post('/bookings/{id}/addNote', [BookingController::class, 'addNote']);
     Route::post('/delegate/{id}', [BookingController::class, 'delegate']);
+
+    Route::post('/coaches/{id}/holidays', [CoachController::class, 'addHoliday']);
 });
 
 Route::post("/login",[LoginController::class, 'login']);

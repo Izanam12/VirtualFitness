@@ -75,5 +75,33 @@ while ($start < $end) {
 
     return response()->json(['available_hours' => $availableHours]);
 }
+public function addHoliday(Request $request, $id)
+{
+    $request->validate([
+        'date' => 'required|date|after_or_equal:today',
+    ]);
+
+    $coach = Coach::where('user_id', $id)->first();
+
+    if (!$coach) {
+        return response()->json(['message' => 'Coach no encontrado'], 404);
+    }
+
+    $holidays = $coach->holidays ?? [];
+
+    // Evita duplicados
+    if (in_array($request->date, $holidays)) {
+        return response()->json(['message' => 'Este día ya está registrado como festivo.'], 400);
+    }
+
+    $holidays[] = $request->date;
+    $coach->holidays = $holidays;
+    $coach->save();
+
+    return response()->json([
+        'message' => 'Día de fiesta añadido correctamente',
+        'holidays' => $coach->holidays,
+    ], 200);
+}
 
 }

@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { UserPen, Trash, Plus } from "lucide-react";
+import { UserPen, Trash, Plus, CalendarPlus } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Cookies from "js-cookie";
@@ -28,6 +28,9 @@ export default function WorkersTable() {
   const [loading, setLoading] = useState(true);
   const [workerToDelete, setWorkerToDelete] = useState<Worker | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showHolidayModal, setShowHolidayModal] = useState(false);
+  const [selectedWorkerId, setSelectedWorkerId] = useState<number | null>(null);
+  const [holidayDate, setHolidayDate] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -172,9 +175,36 @@ export default function WorkersTable() {
     reader.readAsDataURL(file);
   };
 
+  const handleAddHoliday = async () => {
+    if (!holidayDate || !selectedWorkerId) return;
+    const token = Cookies.get("token");
+    try {
+      const res = await fetch(
+        `${API_URL}/coaches/${selectedWorkerId}/holidays`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ date: holidayDate }),
+        }
+      );
+
+      if (!res.ok) throw new Error("Error al añadir día de fiesta");
+
+      toast.success("Día de fiesta añadido correctamente");
+      setShowHolidayModal(false);
+      setHolidayDate("");
+      setSelectedWorkerId(null);
+    } catch (error) {
+      toast.error("Error al añadir el día de fiesta");
+    }
+  };
+
   return (
     <div className="bg-black p-4 rounded-2xl shadow-lg relative">
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-end mb-4 gap-2">
         <button
           onClick={() => setShowAddModal(true)}
           className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded flex items-center gap-2"
@@ -183,101 +213,16 @@ export default function WorkersTable() {
         </button>
       </div>
 
-      {/* Modal para añadir coach */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 transition-all duration-300">
-          <div className="bg-[#1a1a1a] border border-red-600 p-8 rounded-2xl shadow-2xl w-full max-w-lg animate-fadeIn space-y-6">
-            <h2 className="text-3xl font-extrabold text-center text-white uppercase">
-              Añadir Coach
-            </h2>
-
-            {/* Vista previa de la imagen */}
-            <div className="flex justify-center">
-              <div
-                className="w-24 h-24 rounded-full overflow-hidden border-4 border-red-600 cursor-pointer"
-                onClick={() => imageInputRef.current?.click()}
-              >
-                <Image
-                  src={imagePreview || "/Imagenes/default-coach.avif"}
-                  alt="Vista previa"
-                  width={96}
-                  height={96}
-                  className="object-cover w-full h-full"
-                />
-              </div>
-              <input
-                type="file"
-                accept="image/*"
-                ref={imageInputRef}
-                onChange={handleImageChange}
-                className="hidden"
-              />
-            </div>
-
-            {/* Inputs del formulario */}
-            <div className="space-y-4">
-              {[
-                { name: "name", placeholder: "Nombre" },
-                { name: "surname", placeholder: "Apellido" },
-                { name: "email", placeholder: "Email", type: "email" },
-                {
-                  name: "password",
-                  placeholder: "Contraseña",
-                  type: "password",
-                },
-                { name: "description", placeholder: "Descripción" },
-                { name: "fee", placeholder: "Tarifa", type: "number" },
-                { name: "experience", placeholder: "Experiencia" },
-              ].map(({ name, placeholder, type = "text" }) => (
-                <input
-                  key={name}
-                  type={type}
-                  placeholder={placeholder}
-                  value={(newWorker as any)[name]}
-                  onChange={(e) =>
-                    setNewWorker({ ...newWorker, [name]: e.target.value })
-                  }
-                  className="w-full px-4 py-3 rounded-lg bg-black border border-red-600 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              ))}
-            </div>
-
-            <div className="flex justify-end gap-4 pt-2">
-              <button
-                className="px-5 py-2 bg-gray-200 text-black font-semibold rounded-lg hover:bg-gray-300 transition"
-                onClick={() => setShowAddModal(false)}
-              >
-                Cancelar
-              </button>
-              <button
-                className="px-5 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition shadow"
-                onClick={handleAddWorker}
-              >
-                Guardar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Tabla de trabajadores */}
       <Table className="w-full border border-red-600 rounded-xl overflow-hidden">
         <TableHeader className="bg-red-600 text-white">
           <TableRow>
-            <TableHead className="text-left text-lg font-bold">
-              Trabajador
-            </TableHead>
-            <TableHead className="text-left text-lg font-bold">
-              Nombre
-            </TableHead>
-            <TableHead className="text-left text-lg font-bold">
-              Apellido
-            </TableHead>
-            <TableHead className="text-left text-lg font-bold">Email</TableHead>
-            <TableHead className="text-left text-lg font-bold">Rol</TableHead>
-            <TableHead className="text-left text-lg font-bold">
-              Acciones
-            </TableHead>
+            <TableHead>Trabajador</TableHead>
+            <TableHead>Nombre</TableHead>
+            <TableHead>Apellido</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Rol</TableHead>
+            <TableHead>Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -324,6 +269,14 @@ export default function WorkersTable() {
                       <button onClick={() => setWorkerToDelete(worker)}>
                         <Trash />
                       </button>
+                      <button
+                        onClick={() => {
+                          setSelectedWorkerId(worker.id);
+                          setShowHolidayModal(true);
+                        }}
+                      >
+                        <CalendarPlus />
+                      </button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -331,37 +284,36 @@ export default function WorkersTable() {
         </TableBody>
       </Table>
 
-      {/* Modal Confirmación de Eliminación */}
-      {workerToDelete && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-lg">
-            <h2 className="text-xl font-bold mb-4 text-black">
-              ¿Eliminar trabajador?
-            </h2>
-            <p className="mb-6 text-gray-700">
-              Estás a punto de eliminar a{" "}
-              <strong>
-                {workerToDelete.name} {workerToDelete.surname}
-              </strong>
-              . ¿Deseas continuar?
-            </p>
-            <div className="flex justify-end gap-4">
-              <button
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 text-black"
-                onClick={() => setWorkerToDelete(null)}
-              >
-                Cancelar
-              </button>
-              <button
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-                onClick={confirmDelete}
-              >
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal para días de fiesta */}
+      {showHolidayModal && (
+  <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div className="bg-white p-6 rounded-lg w-full max-w-md">
+      <h2 className="text-xl font-bold text-black mb-4">
+        Añadir día de fiesta
+      </h2>
+      <input
+        type="date"
+        className="w-full px-4 py-2 border rounded mb-4 text-black"
+        value={holidayDate}
+        onChange={(e) => setHolidayDate(e.target.value)}
+      />
+      <div className="flex justify-end gap-2">
+        <button
+          className="px-4 py-2 bg-gray-300 text-black rounded"
+          onClick={() => setShowHolidayModal(false)}
+        >
+          Cancelar
+        </button>
+        <button
+          className="px-4 py-2 bg-red-600 text-white rounded"
+          onClick={handleAddHoliday}
+        >
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 }
