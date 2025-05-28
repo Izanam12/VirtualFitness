@@ -14,6 +14,7 @@ use App\Enums\ProductCategory;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\AdminVerificationController;
 use App\Http\Controllers\CoachController;
+use App\Http\Controllers\ForgotPasswordController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -123,3 +124,5 @@ Route::middleware('auth:sanctum')->get('/order-status', function () {
 Route::get('/admin/verificar/{id}', [AdminVerificationController::class, 'show']);
 Route::get('/admin/verificar/{id}', [AdminVerificationController::class, 'show']);
 Route::post('/admin/verificar/{id}', [AdminVerificationController::class, 'confirm']);
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLink']);
+Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword']);

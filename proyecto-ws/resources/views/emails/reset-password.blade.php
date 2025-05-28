@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Recuperar Contraseña</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0f172a; font-family: 'Segoe UI', sans-serif; color: #f8fafc;">
+    <table align="center" width="100%" style="padding: 40px 0;">
+        <tr>
+            <td>
+                <table align="center" width="600" cellpadding="0" cellspacing="0"
+                       style="background-color: #1e293b; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 30px rgba(0,0,0,0.4);">
+                    <tr>
+                        <td style="padding: 40px; text-align: center;">
+                            <h1 style="font-size: 28px; font-weight: 700; color: #f8fafc; margin-bottom: 16px;">
+                                Recuperar contraseña 🔐
+                            </h1>
+                            <p style="font-size: 18px; color: #cbd5e1; margin-bottom: 30px;">
+                                Hola <strong>{{ $name }}</strong>, hemos recibido una solicitud para restablecer tu contraseña.
+                            </p>
+
+                            <a href="{{ $resetUrl }}"
+                               style="display: inline-block; background-color: #ef4444; color: white; padding: 14px 28px; text-decoration: none; font-weight: bold; font-size: 16px; border-radius: 6px; box-shadow: 0 3px 10px rgba(239,68,68,0.4);">
+                                Restablecer Contraseña
+                            </a>
+
+                            <p style="margin-top: 30px; font-size: 14px; color: #94a3b8;">
+                                Si no solicitaste este correo, puedes ignorarlo.
+                            </p>
+
+                            <hr style="margin: 40px 0; border: none; border-top: 1px solid #334155;">
+
+                            <p style="font-size: 14px; color: #94a3b8;">
+                                ¿Tienes preguntas? Escríbenos a <a href="mailto:soporte@virtualfitness.com" style="color: #38bdf8;">soporte@virtualfitness.com</a>
+                            </p>
+                            <p style="font-size: 12px; color: #64748b;">&copy; {{ date('Y') }} Virtual Fitness. Todos los derechos reservados.</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

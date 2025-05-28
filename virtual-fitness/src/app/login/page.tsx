@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import Cookies from 'js-cookie';
-import { LogOut } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect } from "react";
+import Cookies from "js-cookie";
+import { LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface LoginResponse {
   user: { id: number; name: string; email: string; role: string };
@@ -11,17 +11,17 @@ interface LoginResponse {
 }
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
   useEffect(() => {
-    const token = Cookies.get('token');
+    const token = Cookies.get("token");
     if (token) {
-      router.push('/');
+      router.push("/");
     }
   }, [router]);
 
@@ -31,38 +31,36 @@ export default function LoginPage() {
 
     try {
       const res = await fetch(`${API_URL}/login`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+          "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({ email, password }),
-        credentials: 'include',
+        credentials: "include",
       });
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error || 'Error desconocido');
+        throw new Error(err.error || "Error desconocido");
       }
 
       const data = (await res.json()) as LoginResponse;
 
-      Cookies.set('token', data.token, {
+      Cookies.set("token", data.token, {
         expires: 2 / 24,
         secure: true,
-        sameSite: 'lax',
+        sameSite: "lax",
       });
-      router.push('/');
-      
-
+      router.push("/");
     } catch (err: any) {
       setError(err.message);
     }
   };
 
   const handleLogout = () => {
-    Cookies.remove('token');
-    router.push('/');
+    Cookies.remove("token");
+    router.push("/");
   };
 
   return (
@@ -84,27 +82,38 @@ export default function LoginPage() {
           Iniciar Sesión
         </h2>
 
-        {error && <p className="text-center text-red-400 font-medium animate-pulse">{error}</p>}
+        {error && (
+          <p className="text-center text-red-400 font-medium animate-pulse">
+            {error}
+          </p>
+        )}
 
         <div className="space-y-1">
-          <label htmlFor="email" className="text-sm text-red-400 font-semibold">Email</label>
+          <label htmlFor="email" className="text-sm text-red-400 font-semibold">
+            Email
+          </label>
           <input
             id="email"
             type="email"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             required
             className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="password" className="text-sm text-red-400 font-semibold">Contraseña</label>
+          <label
+            htmlFor="password"
+            className="text-sm text-red-400 font-semibold"
+          >
+            Contraseña
+          </label>
           <input
             id="password"
             type="password"
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             required
             className="w-full px-4 py-2 bg-black border border-red-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition text-white"
           />
@@ -116,11 +125,20 @@ export default function LoginPage() {
         >
           Entrar
         </button>
+        <div className="text-center text-sm text-gray-400">
+          ¿Olvidaste tu contraseña?{" "}
+          <span
+            onClick={() => router.push("/forgot-password")}
+            className="text-red-500 hover:underline cursor-pointer"
+          >
+            Recuperar acceso
+          </span>
+        </div>
 
         <div className="text-center text-sm text-gray-400">
-          ¿No tienes cuenta?{' '}
+          ¿No tienes cuenta?{" "}
           <span
-            onClick={() => router.push('/register')}
+            onClick={() => router.push("/register")}
             className="text-red-500 hover:underline cursor-pointer"
           >
             Regístrate aquí
