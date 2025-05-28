@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Cookies from "js-cookie";
@@ -8,23 +8,36 @@ import { toast } from "sonner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
-export default function ProductPage({ params }: { params: { id: string } }) {
+export default function ProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = use(params); // 👈 Desempaquetar correctamente la Promise
+
   const [product, setProduct] = useState<any>(null);
   const router = useRouter();
 
   useEffect(() => {
     const fetchProduct = async () => {
-      const res = await fetch(`${API_URL}/product/${params.id}`);
-      if (!res.ok) {
+      try {
+        const res = await fetch(`${API_URL}/product/${id}`);
+
+        if (!res.ok) {
+          router.push("/404");
+          return;
+        }
+
+        const data = await res.json();
+        setProduct(data);
+      } catch (error) {
+        console.error("Error al cargar el producto", error);
         router.push("/404");
-        return;
       }
-      const data = await res.json();
-      setProduct(data);
     };
 
     fetchProduct();
-  }, [params.id, router]);
+  }, [id, router]);
 
   const handleAddToCart = async () => {
     const token = Cookies.get("token");
@@ -40,8 +53,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-        credentials: "include",
         body: JSON.stringify({ qty: 1 }),
       });
 
@@ -70,10 +83,10 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <div className="relative w-full md:w-1/2 flex justify-center">
           <Image
             src={
-                    product.image && product.image !== "null" && product.image !== ""
-                      ? `http://localhost:8000/storage/${product.image}`
-                      : "/Imagenes/default-product.jpg"
-                  }
+              product.image && product.image !== "null" && product.image !== ""
+                ? `http://localhost:8000/storage/${product.image}`
+                : "/Imagenes/default-product.jpg"
+            }
             alt={product.name}
             width={500}
             height={500}
