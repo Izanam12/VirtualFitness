@@ -8,6 +8,8 @@ use Exception;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
 use App\Enums\ProductCategory;
+use Illuminate\Support\Facades\DB;
+
 
 
 class ProductController extends Controller
@@ -30,8 +32,33 @@ class ProductController extends Controller
         if ($request->has('search') && $request->search) {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
-
-        if ($request->has('sortBy') && in_array($request->sortBy, ['name', 'price', 'created_at'])) {
+        if ($request->get('sortBy') === 'popularity') {
+            $query = Product::leftJoin('order_items', 'products.id', '=', 'order_items.product_id')
+                ->select(
+                    'products.id',
+                    'products.name',
+                    'products.image',
+                    'products.price',
+                    'products.category',
+                    'products.description',
+                    'products.stock',
+                    'products.created_at',
+                    'products.updated_at',
+                    DB::raw('COALESCE(SUM(order_items.qty), 0) as total_sold')
+                )
+                ->groupBy(
+                    'products.id',
+                    'products.name',
+                    'products.image',
+                    'products.price',
+                    'products.category',
+                    'products.description',
+                    'products.stock',
+                    'products.created_at',
+                    'products.updated_at'
+                )
+                ->orderBy('total_sold', $request->get('sortOrder', 'desc'));
+        } elseif ($request->has('sortBy') && in_array($request->sortBy, ['name', 'price', 'created_at'])) {
             $query->orderBy($request->sortBy, $request->get('sortOrder', 'asc'));
         }
 
@@ -52,7 +79,6 @@ class ProductController extends Controller
 
         return response()->json($response);
     }
-
 
 
     public function findById($id)

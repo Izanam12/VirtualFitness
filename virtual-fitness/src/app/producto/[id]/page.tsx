@@ -13,7 +13,7 @@ export default function ProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = use(params); // 👈 Desempaquetar correctamente la Promise
+  const { id } = use(params);
 
   const [product, setProduct] = useState<any>(null);
   const router = useRouter();
