@@ -36,6 +36,9 @@ export default function WorkersTable() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingWorker, setEditingWorker] = useState<Worker | null>(null);
+  const [editImageFile, setEditImageFile] = useState<File | null>(null);
+  const [editImagePreview, setEditImagePreview] = useState<string | null>(null);
+  const editImageInputRef = useRef<HTMLInputElement>(null);
 
   const [newWorker, setNewWorker] = useState({
     name: "",
@@ -216,23 +219,34 @@ export default function WorkersTable() {
     }
 
     try {
+      const formData = new FormData();
+      Object.entries(editingWorker).forEach(([key, value]) => {
+        if (key !== "image") {
+          formData.append(key, value || "");
+        }
+      });
+      if (editImageFile instanceof File) {
+        formData.append("image", editImageFile);
+      }
+
       const res = await fetch(`${API_URL}/users/update/${editingWorker.id}`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(editingWorker),
+        body: formData,
       });
 
       const data = await res.json();
       if (res.ok) {
         toast.success("Coach actualizado correctamente");
         setWorkers((prev) =>
-          prev.map((w) => (w.id === editingWorker.id ? editingWorker : w))
+          prev.map((w) => (w.id === editingWorker.id ? data.user : w))
         );
         setShowEditModal(false);
         setEditingWorker(null);
+        setEditImageFile(null);
+        setEditImagePreview(null);
       } else {
         toast.error("Error al actualizar el coach");
       }
@@ -251,6 +265,16 @@ export default function WorkersTable() {
       </TableCell>
     </TableRow>
   );
+  const handleEditImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setEditImageFile(file);
+
+    const reader = new FileReader();
+    reader.onload = () => setEditImagePreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
 
   return (
     <div className="bg-black p-4 rounded-2xl shadow-lg relative">
@@ -466,6 +490,35 @@ export default function WorkersTable() {
             <h2 className="text-3xl font-extrabold text-center text-white">
               Editar Coach
             </h2>
+
+            {/* Imagen editable */}
+            <div className="flex justify-center">
+              <div
+                className="w-24 h-24 rounded-full overflow-hidden border-4 border-red-600 cursor-pointer"
+                onClick={() => editImageInputRef.current?.click()}
+              >
+                <Image
+                  src={
+                    editImagePreview ||
+                    (editingWorker.image && editingWorker.image !== "null"
+                      ? editingWorker.image
+                      : "/Imagenes/default-coach.avif")
+                  }
+                  alt="Vista previa"
+                  width={96}
+                  height={96}
+                  className="object-cover w-full h-full"
+                />
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                ref={editImageInputRef}
+                onChange={handleEditImageChange}
+                className="hidden"
+              />
+            </div>
+
             <div className="space-y-4">
               {[
                 "name",
