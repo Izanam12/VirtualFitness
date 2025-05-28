@@ -34,6 +34,8 @@ export default function WorkersTable() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingWorker, setEditingWorker] = useState<Worker | null>(null);
 
   const [newWorker, setNewWorker] = useState({
     name: "",
@@ -69,7 +71,11 @@ export default function WorkersTable() {
   }, []);
 
   const handleEdit = (id: number) => {
-    console.log(`Edit worker with id: ${id}`);
+    const worker = workers.find((w) => w.id === id);
+    if (worker) {
+      setEditingWorker(worker);
+      setShowEditModal(true);
+    }
   };
 
   const confirmDelete = () => {
@@ -201,6 +207,50 @@ export default function WorkersTable() {
       toast.error("Error al añadir el día de fiesta");
     }
   };
+  const handleUpdateWorker = async () => {
+    if (!editingWorker) return;
+    const token = Cookies.get("token");
+    if (!token) {
+      toast.error("No estás autenticado");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/users/update/${editingWorker.id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(editingWorker),
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Coach actualizado correctamente");
+        setWorkers((prev) =>
+          prev.map((w) => (w.id === editingWorker.id ? editingWorker : w))
+        );
+        setShowEditModal(false);
+        setEditingWorker(null);
+      } else {
+        toast.error("Error al actualizar el coach");
+      }
+    } catch (error) {
+      toast.error("Error de red al actualizar el coach");
+    }
+  };
+
+  const SkeletonRow = () => (
+    <TableRow>
+      <TableCell>
+        <div className="w-[80px] h-[80px] bg-gray-700 rounded-full animate-pulse" />
+      </TableCell>
+      <TableCell colSpan={5}>
+        <div className="h-4 bg-gray-700 rounded w-24 animate-pulse" />
+      </TableCell>
+    </TableRow>
+  );
 
   return (
     <div className="bg-black p-4 rounded-2xl shadow-lg relative">
@@ -213,11 +263,11 @@ export default function WorkersTable() {
         </button>
       </div>
 
-      {/* Tabla de trabajadores */}
+      {/* Tabla */}
       <Table className="w-full border border-red-600 rounded-xl overflow-hidden">
         <TableHeader className="bg-red-600 text-white">
           <TableRow>
-            <TableHead>Trabajador</TableHead>
+            <TableHead>Imagen</TableHead>
             <TableHead>Nombre</TableHead>
             <TableHead>Apellido</TableHead>
             <TableHead>Email</TableHead>
@@ -227,16 +277,7 @@ export default function WorkersTable() {
         </TableHeader>
         <TableBody>
           {loading
-            ? Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <div className="w-[80px] h-[80px] bg-gray-700 rounded-full animate-pulse" />
-                  </TableCell>
-                  <TableCell colSpan={5}>
-                    <div className="h-4 bg-gray-700 rounded w-24 animate-pulse" />
-                  </TableCell>
-                </TableRow>
-              ))
+            ? Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
             : workers.map((worker) => (
                 <TableRow
                   key={worker.id}
@@ -284,36 +325,192 @@ export default function WorkersTable() {
         </TableBody>
       </Table>
 
-      {/* Modal para días de fiesta */}
+      {/* Modal Añadir Día de Fiesta */}
       {showHolidayModal && (
-  <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-    <div className="bg-white p-6 rounded-lg w-full max-w-md">
-      <h2 className="text-xl font-bold text-black mb-4">
-        Añadir día de fiesta
-      </h2>
-      <input
-        type="date"
-        className="w-full px-4 py-2 border rounded mb-4 text-black"
-        value={holidayDate}
-        onChange={(e) => setHolidayDate(e.target.value)}
-      />
-      <div className="flex justify-end gap-2">
-        <button
-          className="px-4 py-2 bg-gray-300 text-black rounded"
-          onClick={() => setShowHolidayModal(false)}
-        >
-          Cancelar
-        </button>
-        <button
-          className="px-4 py-2 bg-red-600 text-white rounded"
-          onClick={handleAddHoliday}
-        >
-          Guardar
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg w-full max-w-md">
+            <h2 className="text-xl font-bold text-black mb-4">
+              Añadir día de fiesta
+            </h2>
+            <input
+              type="date"
+              className="w-full px-4 py-2 border rounded mb-4 text-black"
+              value={holidayDate}
+              onChange={(e) => setHolidayDate(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                className="px-4 py-2 bg-gray-300 text-black rounded"
+                onClick={() => setShowHolidayModal(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-4 py-2 bg-red-600 text-white rounded"
+                onClick={handleAddHoliday}
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Agregar Coach */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-[#1a1a1a] border border-red-600 p-8 rounded-2xl w-full max-w-lg space-y-6">
+            <h2 className="text-3xl font-extrabold text-center text-white">
+              Añadir Coach
+            </h2>
+            <div className="flex justify-center">
+              <div
+                className="w-24 h-24 rounded-full overflow-hidden border-4 border-red-600 cursor-pointer"
+                onClick={() => imageInputRef.current?.click()}
+              >
+                <Image
+                  src={imagePreview || "/Imagenes/default-coach.avif"}
+                  alt="Vista previa"
+                  width={96}
+                  height={96}
+                  className="object-cover w-full h-full"
+                />
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                ref={imageInputRef}
+                onChange={handleImageChange}
+                className="hidden"
+              />
+            </div>
+            <div className="space-y-4">
+              {[
+                "name",
+                "surname",
+                "email",
+                "password",
+                "description",
+                "fee",
+                "experience",
+              ].map((field) => (
+                <input
+                  key={field}
+                  type={
+                    field === "password"
+                      ? "password"
+                      : field === "fee"
+                      ? "number"
+                      : "text"
+                  }
+                  placeholder={field.charAt(0).toUpperCase() + field.slice(1)}
+                  value={(newWorker as any)[field]}
+                  onChange={(e) =>
+                    setNewWorker({ ...newWorker, [field]: e.target.value })
+                  }
+                  className="w-full px-4 py-3 rounded-lg bg-black border border-red-600 text-white placeholder-gray-400"
+                />
+              ))}
+            </div>
+            <div className="flex justify-end gap-4 pt-2">
+              <button
+                className="px-5 py-2 bg-gray-200 text-black font-semibold rounded-lg"
+                onClick={() => setShowAddModal(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-5 py-2 bg-red-600 text-white font-semibold rounded-lg"
+                onClick={handleAddWorker}
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {workerToDelete && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
+            <h2 className="text-xl font-bold text-black mb-2">
+              Confirmar eliminación
+            </h2>
+            <p className="text-gray-800 mb-4">
+              ¿Estás seguro de que deseas eliminar a{" "}
+              <strong>
+                {workerToDelete.name} {workerToDelete.surname}
+              </strong>
+              ?
+            </p>
+            <div className="flex justify-end gap-4">
+              <button
+                className="px-4 py-2 bg-gray-300 text-black rounded hover:bg-gray-400"
+                onClick={() => setWorkerToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+                onClick={confirmDelete}
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showEditModal && editingWorker && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+          <div className="bg-[#1a1a1a] border border-red-600 p-8 rounded-2xl w-full max-w-lg space-y-6">
+            <h2 className="text-3xl font-extrabold text-center text-white">
+              Editar Coach
+            </h2>
+            <div className="space-y-4">
+              {[
+                "name",
+                "surname",
+                "email",
+                "description",
+                "fee",
+                "experience",
+                "role",
+              ].map((field) => (
+                <input
+                  key={field}
+                  type={field === "fee" ? "number" : "text"}
+                  placeholder={field.charAt(0).toUpperCase() + field.slice(1)}
+                  value={(editingWorker as any)[field] || ""}
+                  onChange={(e) =>
+                    setEditingWorker({
+                      ...editingWorker,
+                      [field]: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-3 rounded-lg bg-black border border-red-600 text-white placeholder-gray-400"
+                />
+              ))}
+            </div>
+            <div className="flex justify-end gap-4 pt-2">
+              <button
+                className="px-5 py-2 bg-gray-200 text-black font-semibold rounded-lg"
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingWorker(null);
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                className="px-5 py-2 bg-red-600 text-white font-semibold rounded-lg"
+                onClick={handleUpdateWorker}
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
