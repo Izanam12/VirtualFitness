@@ -14,13 +14,15 @@ use Illuminate\Support\Facades\Cache;
 
 class UsersController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $cacheKey = 'users_index';
+        $page = $request->get('page', 1);
+        $perPage = 10;
 
-        $users = Cache::remember($cacheKey, now()->addMinutes(5), function () {
-            $users = User::all();
-            return $users->map(function ($user) {
+        $cacheKey = "users_index_page_{$page}";
+
+        $users = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($perPage) {
+            return User::paginate($perPage)->through(function ($user) {
                 $user->image = $user->image ? asset('storage/' . $user->image) : null;
                 return $user;
             });
@@ -28,6 +30,7 @@ class UsersController extends Controller
 
         return response()->json($users);
     }
+
 
     public function indexByRole($role)
     {
