@@ -63,7 +63,7 @@
                             <p style="text-align: center; color: #d1d5db; font-size: 14px;">Virtual Fitness, Sant Boi de Llobregat</p>
                             <div style="text-align: center; margin-top: 16px;">
                                 <a href="https://maps.app.goo.gl/RWKTjjz6MAExGwVv6" target="_blank">
-                                    <img src="https://maps.googleapis.com/maps/api/staticmap?center=41.348008,2.027833&zoom=15&size=600x300&markers=color:red%7C41.348008,2.027833&key=GOOGLE_MAPS_API_KEY_REMOVED"
+                                    <img src="https://maps.googleapis.com/maps/api/staticmap?center=41.348008,2.027833&zoom=15&size=600x300&markers=color:red%7C41.348008,2.027833&key={{ config('services.google_maps.key') }}"
                                         alt="Mapa de recogida" width="100%"
                                         style="border-radius: 8px; border: 1px solid #374151;">
                                 </a>
